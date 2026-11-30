@@ -148,8 +148,36 @@ NEXUS ∞ is an advanced Decision Intelligence Platform.
 """)
 
 # -----------------------------
-# AI MODULES
+# MAIN CONTENT (About Platform)
 # -----------------------------
+st.markdown("## 🚀 About NEXUS ∞")
+
+st.info("""
+**NEXUS ∞** is an advanced **AI-Powered Smart City Command Center** and Decision Intelligence Platform. It continuously monitors urban environments, weather patterns, and pollution levels to predict future risks and empower smarter, timely decisions.
+""")
+
+st.markdown("### 🌟 Key Platform Features")
+
+col_f1, col_f2 = st.columns(2)
+
+with col_f1:
+    st.markdown("""
+    * **🌊 Flood Prediction:** Analyzes rainfall intensity and water levels to generate early flood risk warnings.
+    * **🍃 Air Quality & Pollution:** Tracks real-time AQI, PM 2.5, PM 10, and harmful gas concentrations across the city.
+    * **🌦️ Weather Intelligence:** Provides accurate, live updates on temperature, humidity, and wind speed.
+    """)
+
+with col_f2:
+    st.markdown("""
+    * **🔮 Future Scenario Simulation:** Uses AI modeling to forecast environmental changes and urban disaster impacts.
+    * **⚠️ Real-Time Risk Assessment:** Evaluates environmental threats instantly and triggers actionable safety alerts.
+    * **🏙️ Smart City Digital Twin:** Connects 128+ smart sensors into a unified digital monitoring dashboard.
+    """)
+
+# -----------------------------
+# AI MODULES (Detailed Module Overview)
+# -----------------------------
+st.markdown("---")
 st.markdown("## 🧠 Core AI Modules")
 
 c1, c2 = st.columns(2)
@@ -157,11 +185,50 @@ c1, c2 = st.columns(2)
 with c1:
     st.markdown("""
 <div class="ai-card">
-<h3>🌊 Flood Prediction Engine</h3>
-• Rainfall Analysis<br>
-• Risk Score Generation<br>
+<h3>🌊 1. Flood Prediction Engine</h3>
+<p>Processes historical and real-time rainfall data alongside geographical terrain to calculate flood probabilities and generate risk scores.</p>
 </div>
 """, unsafe_allow_html=True)
+
+with c2:
+    st.markdown("""
+<div class="ai-card">
+<h3>💨 2. Air Quality & Pollution Tracker</h3>
+<p>Monitors live Air Quality Index (AQI), particulate matter (PM 2.5 & PM 10), and Carbon Monoxide (CO) levels to deliver instant health alerts.</p>
+</div>
+""", unsafe_allow_html=True)
+
+st.markdown("<br>", unsafe_allow_html=True)
+
+c3, c4 = st.columns(2)
+
+with c3:
+    st.markdown("""
+<div class="ai-card">
+<h3>🌦️ 3. Weather Intelligence System</h3>
+<p>Delivers hyper-local, real-time meteorological insights including temperature fluctuations, humidity levels, and wind dynamics.</p>
+</div>
+""", unsafe_allow_html=True)
+
+with c4:
+    st.markdown("""
+<div class="ai-card">
+<h3>🔮 4. AI Future Simulator & Digital Twin</h3>
+<p>Simulates future climate and urban scenarios using data from 128+ smart sensors to assist in proactive disaster management.</p>
+</div>
+""", unsafe_allow_html=True)
+
+# -----------------------------
+# HOW IT WORKS
+# -----------------------------
+st.markdown("---")
+st.markdown("## ⚙️ How It Works: DETECT → PREDICT → DECIDE")
+
+st.markdown("""
+1. **📡 DETECT:** Gathers continuous real-time environmental, weather, and pollution data from smart sensors and live satellite APIs.
+2. **🤖 PREDICT:** Processes incoming data through our 98% confidence AI engine to forecast potential hazards and future scenarios.
+3. **✅ DECIDE:** Translates complex analytics into clear risk scores and actionable insights for city planners and citizens.
+""")
 
 # -----------------------------
 # FOOTER

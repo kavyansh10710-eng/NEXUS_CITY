@@ -200,11 +200,7 @@ st.markdown("""
 # -----------------------------
 
 with col_f2:
-    st.markdown("""
-    * **🔮 Future Scenario Simulation:** Uses AI modeling to forecast environmental changes and urban disaster impacts.
-    * **⚠️ Real-Time Risk Assessment:** Evaluates environmental threats instantly and triggers actionable safety alerts.
-    * **🏙️ Smart City Digital Twin:** Connects 128+ smart sensors into a unified digital monitoring dashboard.
-    """)
+    
 
 # -----------------------------
 # AI MODULES (Detailed Module Overview)

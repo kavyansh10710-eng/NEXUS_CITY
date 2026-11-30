@@ -111,7 +111,7 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 
-col1, col2, col3, col4 = st.columns(4)
+col1, col2, col3 = st.columns(3)
 
 with col1:
     st.metric("🌊 Flood Prediction", "ACTIVE")
@@ -122,8 +122,7 @@ with col2:
 with col3:
     st.metric("🛰️ Smart Sensors", "128")
 
-with col4:
-    st.metric("🚨 Alerts", "0")
+
     
 # -----------------------------
 # MAIN CONTENT

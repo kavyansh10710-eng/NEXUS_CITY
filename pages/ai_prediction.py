@@ -24,22 +24,22 @@ if st.button("Generate Prediction"):
    selected_row = next(
     city for city in cities
     if city[0] == selected_city
-)
+    )
 
-lat = selected_row[1]
-lon = selected_row[2]
+    lat = selected_row[1]
+    lon = selected_row[2]
 
-forecast_url = (
+    forecast_url = (
         f"https://api.openweathermap.org/data/2.5/forecast"
         f"?lat={lat}"
         f"&lon={lon}"
         f"&appid={API_KEY}"
         f"&units=metric"
-    )
+        )
 
-response = requests.get(forecast_url)
+    response = requests.get(forecast_url)
 
-if response.status_code != 200:
+     if response.status_code != 200:
         st.error("Unable to fetch weather data")
         st.stop()
 

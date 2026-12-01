@@ -7,7 +7,7 @@ apply_theme()
 
 st.title("🖥 Navsari City Command Center")
 
-API_KEY = "98d6296f124a940e6ac58e28bbf3625f"
+API_KEY = st.secrets["OPENWEATHER_API_KEY"]
 
 # નવસારી (Navsari) ના Latitude અને Longitude
 LAT = 20.95

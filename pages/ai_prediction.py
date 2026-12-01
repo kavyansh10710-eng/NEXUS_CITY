@@ -29,7 +29,7 @@ if st.button("Generate Prediction"):
 lat = selected_row[1]
 lon = selected_row[2]
 
-    forecast_url = (
+forecast_url = (
         f"https://api.openweathermap.org/data/2.5/forecast"
         f"?lat={lat}"
         f"&lon={lon}"

@@ -2,6 +2,7 @@ import streamlit as st
 import pandas as pd
 import requests
 from assets.theme import apply_theme
+import plotly.express as px
 
 apply_theme()
 
@@ -187,24 +188,94 @@ if st.button("Generate Prediction"):
         
         st.info(f"AQI Status : {aqi_status}")
 
-    st.subheader("🌡 Temperature Forecast")
-    st.line_chart(
-        df.set_index("Date")["Temperature"]
+   st.subheader("🌡 Temperature Forecast")
+
+    fig = px.line(
+        df,
+        x="Date",
+        y="Temperature"
+    )
+
+    fig.update_traces(
+        line_color="#00FFFF",
+        line_width=4
+    )
+
+    fig.update_layout(
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="#0A0F1C",
+        font_color="white"
+    )
+
+    st.plotly_chart(
+        fig,
+        use_container_width=True
     )
 
     st.subheader("🫁 AQI Forecast")
-    st.line_chart(
-        df.set_index("Date")["AQI"]
+
+    fig = px.line(
+        df,
+        x="Date",
+        y="AQI"
     )
 
-    st.subheader("🌧 Rainfall Forecast")
-    st.bar_chart(
-        df.set_index("Date")["Rainfall"]
+    fig.update_traces(
+        line_color="#00FF66",
+        line_width=4
     )
 
-    st.subheader("🏭 Pollution Forecast")
-    st.line_chart(
-        df.set_index("Date")["Pollution"]
+    fig.update_layout(
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="#0A0F1C",
+        font_color="white"
+    )
+
+    st.plotly_chart(
+        fig,
+        use_container_width=True
+    )
+
+       fig = px.bar(
+        df,
+        x="Date",
+        y="Rainfall"
+    )
+
+    fig.update_traces(
+        marker_color="#3399FF"
+    )
+
+    fig.update_layout(
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="#0A0F1C",
+        font_color="white"
+    )
+
+    st.plotly_chart(
+        fig,
+        use_container_width=True
+    )
+    fig = px.line(
+        df,
+        x="Date",
+        y="Pollution"
+    )
+
+    fig.update_traces(
+        line_color="#FFD700",
+        line_width=4
+    )
+
+    fig.update_layout(
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="#0A0F1C",
+        font_color="white"
+    )
+
+    st.plotly_chart(
+        fig,
+        use_container_width=True
     )
 
     st.subheader("📋 Forecast Data")

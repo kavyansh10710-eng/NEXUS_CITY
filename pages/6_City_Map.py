@@ -120,6 +120,7 @@ def get_weather_data(lat, lon):
         if "rain" in weather:
             rainfall = weather["rain"].get("1h", 0)
 
+        # AQI DATA
         air_url = (
             f"https://api.openweathermap.org/data/2.5/air_pollution"
             f"?lat={lat}"
@@ -134,20 +135,54 @@ def get_weather_data(lat, lon):
 
         air_data = air_response.json()
 
-        aqi = air_data["list"][0]["main"]["aqi"]
+        # PM2.5 VALUE
+        pm25 = air_data["list"][0]["components"]["pm2_5"]
+
+        # Estimated Real AQI
+        if pm25 <= 12:
+            aqi = int((50 / 12) * pm25)
+
+        elif pm25 <= 35.4:
+            aqi = int(
+                51 + ((100 - 51) / (35.4 - 12.1))
+                * (pm25 - 12.1)
+            )
+
+        elif pm25 <= 55.4:
+            aqi = int(
+                101 + ((150 - 101) / (55.4 - 35.5))
+                * (pm25 - 35.5)
+            )
+
+        elif pm25 <= 150.4:
+            aqi = int(
+                151 + ((200 - 151) / (150.4 - 55.5))
+                * (pm25 - 55.5)
+            )
+
+        elif pm25 <= 250.4:
+            aqi = int(
+                201 + ((300 - 201) / (250.4 - 150.5))
+                * (pm25 - 150.5)
+            )
+
+        else:
+            aqi = int(
+                301 + ((500 - 301) / (500.4 - 250.5))
+                * (pm25 - 250.5)
+            )
 
         return {
-            "temp": round(temp,1),
+            "temp": round(temp, 1),
             "humidity": humidity,
-            "wind": round(wind,1),
+            "wind": round(wind, 1),
             "weather": condition,
             "rainfall": rainfall,
-            "aqi": aqi
+            "aqi": min(aqi, 500)
         }
 
     except:
         return None
-
 
 # =========================
 # CITY SEARCH
@@ -264,21 +299,42 @@ for _, row in df.iterrows():
 
     marker_color = "#00ffff"
 
-    if aqi == 1:
-        marker_color = "#00ff00"
+   if aqi <= 50:
+    marker_color = "#00ff00"
 
-    elif aqi == 2:
-        marker_color = "#ccff00"
+elif aqi <= 100:
+    marker_color = "#ffff00"
 
-    elif aqi == 3:
-        marker_color = "#ffff00"
+elif aqi <= 150:
+    marker_color = "#ff9900"
 
-    elif aqi == 4:
-        marker_color = "#ff8800"
+elif aqi <= 200:
+    marker_color = "#ff0000"
 
-    elif aqi == 5:
-        marker_color = "#ff0000"
+elif aqi <= 300:
+    marker_color = "#800080"
 
+else:
+    marker_color = "#7e0023"
+
+    if aqi <= 50:
+    aqi_status = "Good"
+
+elif aqi <= 100:
+    aqi_status = "Moderate"
+
+elif aqi <= 150:
+    aqi_status = "Unhealthy for Sensitive"
+
+elif aqi <= 200:
+    aqi_status = "Unhealthy"
+
+elif aqi <= 300:
+    aqi_status = "Very Unhealthy"
+
+else:
+    aqi_status = "Hazardous"
+    
     popup = f"""
     <div style="width:260px">
 
@@ -294,6 +350,7 @@ for _, row in df.iterrows():
     🌧️ Rainfall: {data["rainfall"]} mm<br>
     💨 Wind Speed: {data["wind"]} m/s<br>
     🫁 AQI: {data["aqi"]}<br><br>
+    📊 Status: {aqi_status}<br>
 
     ✅ Live Monitoring<br>
 

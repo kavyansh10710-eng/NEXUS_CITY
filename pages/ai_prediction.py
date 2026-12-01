@@ -236,7 +236,7 @@ if st.button("Generate Prediction"):
             use_container_width=True
         )
 
-           fig = px.bar(
+        fig = px.bar(
             df,
             x="Date",
             y="Rainfall"

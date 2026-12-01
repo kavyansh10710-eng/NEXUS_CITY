@@ -56,7 +56,7 @@ if st.button("Generate Prediction"):
     air_response = requests.get(air_url)
     air_data = air_response.json()
 
-   components = air_data["list"][0]["components"]
+    components = air_data["list"][0]["components"]
 
     pm25 = components["pm2_5"]
     pm10 = components["pm10"]

@@ -98,7 +98,7 @@ if st.button("Generate Prediction"):
             * (pm25 - 250.5)
         )
 
-aqi = min(aqi, 500)
+    aqi = min(aqi, 500)
 
     if aqi <= 50:
         aqi_status = "🟢 Good"
@@ -120,15 +120,15 @@ aqi = min(aqi, 500)
         
 # Pollution Index
 
-pollution_index = round(
-    (
-        pm25 * 0.40 +
-        pm10 * 0.30 +
-        no2 * 0.20 +
-        o3 * 0.10
-    ),
-    1
-)
+    pollution_index = round(
+        (
+            pm25 * 0.40 +
+            pm10 * 0.30 +
+            no2 * 0.20 +
+            o3 * 0.10
+        ),
+        1
+    )
 
     rows = []
 

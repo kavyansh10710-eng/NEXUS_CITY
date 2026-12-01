@@ -27,7 +27,7 @@ apply_theme()
 # OPENWEATHER API KEY
 # =========================
 
-API_KEY = "98d6296f124a940e6ac58e28bbf3625f"
+API_KEY = st.secrets["OPENWEATHER_API_KEY"]
 
 # =========================
 # AUTO REFRESH (5 MIN)

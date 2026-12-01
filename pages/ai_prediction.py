@@ -58,10 +58,10 @@ if st.button("Generate Prediction"):
 
    components = air_data["list"][0]["components"]
 
-pm25 = components["pm2_5"]
-pm10 = components["pm10"]
-no2 = components["no2"]
-o3 = components["o3"]
+    pm25 = components["pm2_5"]
+    pm10 = components["pm10"]
+    no2 = components["no2"]
+    o3 = components["o3"]
 
 # AQI Calculation
 

@@ -10,39 +10,24 @@ st.title("🤖 AI Prediction Engine")
 API_KEY = st.secrets["OPENWEATHER_API_KEY"]
 
 # City List
-cities = {
-    "Ahmedabad": (23.0225,72.5714),
-    "Surat": (21.1702,72.8311),
-    "Vadodara": (22.3072,73.1812),
-    "Rajkot": (22.3039,70.8022),
-    "Mumbai": (19.0760,72.8777),
-    "Pune": (18.5204,73.8567),
-    "Nagpur": (21.1458,79.0882),
-    "Delhi": (28.6139,77.2090),
-    "Noida": (28.5355,77.3910),
-    "Gurugram": (28.4595,77.0266),
-    "Bengaluru": (12.9716,77.5946),
-    "Chennai": (13.0827,80.2707),
-    "Hyderabad": (17.3850,78.4867),
-    "Kolkata": (22.5726,88.3639),
-    "Jaipur": (26.9124,75.7873),
-    "Lucknow": (26.8467,80.9462),
-    "Indore": (22.7196,75.8577),
-    "Bhopal": (23.2599,77.4126),
-    "Patna": (25.5941,85.1376),
-    "Kochi": (9.9312,76.2673),
-    "Srinagar": (34.0837,74.7973),
-    "Guwahati": (26.1445,91.7362)
-}
+from assets.cities import cities
+
+city_names = [city[0] for city in cities]
 
 selected_city = st.selectbox(
     "🏙 Select City",
-    list(cities.keys())
+    city_names
 )
 
 if st.button("Generate Prediction"):
 
-    lat, lon = cities[selected_city]
+   selected_row = next(
+    city for city in cities
+    if city[0] == selected_city
+)
+
+lat = selected_row[1]
+lon = selected_row[2]
 
     forecast_url = (
         f"https://api.openweathermap.org/data/2.5/forecast"

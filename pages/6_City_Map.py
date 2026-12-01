@@ -134,7 +134,9 @@ def get_weather_data(lat, lon):
 
         air_data = air_response.json()
 
-        aqi = air_data["list"][0]["main"]["aqi"]
+       pm25 = air_data["list"][0]["components"]["pm2_5"]
+
+        aqi = round(pm25 * 4.17)
 
         return {
             "temp": round(temp,1),
@@ -264,21 +266,23 @@ for _, row in df.iterrows():
 
     marker_color = "#00ffff"
 
-    if aqi == 1:
-        marker_color = "#00ff00"
+   if aqi <= 50:
+    marker_color = "#00ff00"
 
-    elif aqi == 2:
-        marker_color = "#ccff00"
+elif aqi <= 100:
+    marker_color = "#ccff00"
 
-    elif aqi == 3:
-        marker_color = "#ffff00"
+elif aqi <= 150:
+    marker_color = "#ffff00"
 
-    elif aqi == 4:
-        marker_color = "#ff8800"
+elif aqi <= 200:
+    marker_color = "#ff8800"
 
-    elif aqi == 5:
-        marker_color = "#ff0000"
+elif aqi <= 300:
+    marker_color = "#ff0000"
 
+else:
+    marker_color = "#800080"
     popup = f"""
     <div style="width:260px">
 

@@ -299,7 +299,7 @@ for _, row in df.iterrows():
 
     marker_color = "#00ffff"
 
-   if aqi <= 50:
+    if aqi <= 50:
     marker_color = "#00ff00"
 
 elif aqi <= 100:

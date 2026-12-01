@@ -300,40 +300,40 @@ for _, row in df.iterrows():
     marker_color = "#00ffff"
 
     if aqi <= 50:
-    marker_color = "#00ff00"
+        marker_color = "#00ff00"
 
-elif aqi <= 100:
-    marker_color = "#ffff00"
+    elif aqi <= 100:
+        marker_color = "#ffff00"
 
-elif aqi <= 150:
-    marker_color = "#ff9900"
+    elif aqi <= 150:
+        marker_color = "#ff9900"
 
-elif aqi <= 200:
-    marker_color = "#ff0000"
+    elif aqi <= 200:
+        marker_color = "#ff0000"
 
-elif aqi <= 300:
-    marker_color = "#800080"
+    elif aqi <= 300:
+        marker_color = "#800080"
 
-else:
-    marker_color = "#7e0023"
+    else:
+        marker_color = "#7e0023"
 
     if aqi <= 50:
-    aqi_status = "Good"
+        aqi_status = "Good"
 
-elif aqi <= 100:
-    aqi_status = "Moderate"
+    elif aqi <= 100:
+        aqi_status = "Moderate"
 
-elif aqi <= 150:
-    aqi_status = "Unhealthy for Sensitive"
+    elif aqi <= 150:
+        aqi_status = "Unhealthy for Sensitive"
 
-elif aqi <= 200:
-    aqi_status = "Unhealthy"
+    elif aqi <= 200:
+        aqi_status = "Unhealthy"
 
-elif aqi <= 300:
-    aqi_status = "Very Unhealthy"
+    elif aqi <= 300:
+        aqi_status = "Very Unhealthy"
 
-else:
-    aqi_status = "Hazardous"
+    else:
+        aqi_status = "Hazardous"
     
     popup = f"""
     <div style="width:260px">

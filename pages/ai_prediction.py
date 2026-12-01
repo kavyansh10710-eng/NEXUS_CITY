@@ -56,7 +56,79 @@ if st.button("Generate Prediction"):
     air_response = requests.get(air_url)
     air_data = air_response.json()
 
-    pm25 = air_data["list"][0]["components"]["pm2_5"]
+   components = air_data["list"][0]["components"]
+
+pm25 = components["pm2_5"]
+pm10 = components["pm10"]
+no2 = components["no2"]
+o3 = components["o3"]
+
+# AQI Calculation
+
+    if pm25 <= 12:
+        aqi = int((50 / 12) * pm25)
+
+    elif pm25 <= 35.4:
+        aqi = int(
+            51 + ((100 - 51) / (35.4 - 12.1))
+            * (pm25 - 12.1)
+        )
+
+    elif pm25 <= 55.4:
+        aqi = int(
+            101 + ((150 - 101) / (55.4 - 35.5))
+            * (pm25 - 35.5)
+        )
+
+    elif pm25 <= 150.4:
+        aqi = int(
+            151 + ((200 - 151) / (150.4 - 55.5))
+            * (pm25 - 55.5)
+        )
+
+    elif pm25 <= 250.4:
+        aqi = int(
+            201 + ((300 - 201) / (250.4 - 150.5))
+            * (pm25 - 150.5)
+        )
+
+    else:
+        aqi = int(
+            301 + ((500 - 301) / (500.4 - 250.5))
+            * (pm25 - 250.5)
+        )
+
+aqi = min(aqi, 500)
+
+    if aqi <= 50:
+        aqi_status = "🟢 Good"
+
+    elif aqi <= 100:
+        aqi_status = "🟡 Moderate"
+
+    elif aqi <= 150:
+        aqi_status = "🟠 Unhealthy for Sensitive"
+
+    elif aqi <= 200:
+        aqi_status = "🔴 Unhealthy"
+
+    elif aqi <= 300:
+        aqi_status = "🟣 Very Unhealthy"
+
+    else:
+        aqi_status = "⚫ Hazardous"
+        
+# Pollution Index
+
+pollution_index = round(
+    (
+        pm25 * 0.40 +
+        pm10 * 0.30 +
+        no2 * 0.20 +
+        o3 * 0.10
+    ),
+    1
+)
 
     rows = []
 
@@ -76,9 +148,9 @@ if st.button("Generate Prediction"):
         rows.append({
             "Date": item["dt_txt"],
             "Temperature": temp,
-            "AQI": pm25,
+            "AQI": aqi,
             "Rainfall": rainfall,
-            "Pollution": pollution,
+            "Pollution": pollution_index,
             "Humidity": humidity
         })
 
@@ -97,8 +169,9 @@ if st.button("Generate Prediction"):
     with col2:
         st.metric(
             "AQI",
-            int(pm25)
+            int(aqi)
         )
+        
 
     with col3:
         st.metric(
@@ -111,6 +184,8 @@ if st.button("Generate Prediction"):
             "Humidity",
             f"{round(df['Humidity'].mean(),0)}%"
         )
+        
+        st.info(f"AQI Status : {aqi_status}")
 
     st.subheader("🌡 Temperature Forecast")
     st.line_chart(

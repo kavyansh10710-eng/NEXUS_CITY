@@ -21,7 +21,7 @@ selected_city = st.selectbox(
 
 if st.button("Generate Prediction"):
 
-   selected_row = next(
+    selected_row = next(
     city for city in cities
     if city[0] == selected_city
     )
@@ -39,7 +39,7 @@ if st.button("Generate Prediction"):
 
     response = requests.get(forecast_url)
 
-     if response.status_code != 200:
+    if response.status_code != 200:
         st.error("Unable to fetch weather data")
         st.stop()
 

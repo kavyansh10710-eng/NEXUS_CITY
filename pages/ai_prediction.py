@@ -39,7 +39,7 @@ forecast_url = (
 
 response = requests.get(forecast_url)
 
- if response.status_code != 200:
+if response.status_code != 200:
         st.error("Unable to fetch weather data")
         st.stop()
 

@@ -37,7 +37,7 @@ forecast_url = (
         f"&units=metric"
     )
 
-    response = requests.get(forecast_url)
+response = requests.get(forecast_url)
 
     if response.status_code != 200:
         st.error("Unable to fetch weather data")

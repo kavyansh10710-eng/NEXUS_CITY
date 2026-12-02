@@ -5,7 +5,7 @@ from logo import show_logo
 from assets.theme import apply_theme
 from botpress_chat import load_chatbot
 
-load_chatbot()
+
 
 # -----------------------------
 # PAGE CONFIG
@@ -130,6 +130,7 @@ with col3:
 # -----------------------------
 # MAIN CONTENT
 # -----------------------------
+load_chatbot()
 st.markdown("## 🚀 Welcome to NEXUS ∞ ")
 
 st.markdown("""

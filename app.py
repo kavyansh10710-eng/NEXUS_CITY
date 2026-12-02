@@ -275,25 +275,14 @@ components.html("""
 
 <script>
 fetch("https://vdk-viber-runtime-prod.bot.botpress.host/edge/bots/01e52410-60be-4e5d-8b93-a530339fedc8/config")
-.then((res) => res.json())
-.then(({ webchat }) =>
-  VdkEdgeWebchat.mount({
-    ...webchat,
-    mode: "bubble",
-    baseUrl: "https://vdk-viber-runtime-prod.bot.botpress.host",
-    botId: "01e52410-60be-4e5d-8b93-a530339fedc8"
-  })
-)
+  .then((res) => res.json())
+  .then(({ webchat }) =>
+    VdkEdgeWebchat.mount({
+      ...webchat,
+      mode: "bubble",
+      baseUrl: "https://vdk-viber-runtime-prod.bot.botpress.host",
+      botId: "01e52410-60be-4e5d-8b93-a530339fedc8"
+    })
+  );
 </script>
 """, height=0)
-st.markdown("""
-<style>
-iframe[src*="botpress"],
-iframe[title*="webchat"] {
-    position: fixed !important;
-    bottom: 20px !important;
-    right: 20px !important;
-    z-index: 999999 !important;
-}
-</style>
-""", unsafe_allow_html=True)

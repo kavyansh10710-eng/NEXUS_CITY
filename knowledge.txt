@@ -1,0 +1,7 @@
+Emergency Number : 108
+
+Police Number : 100
+
+Fire Number : 101
+
+NEXUS monitors AQI, Weather and Flood Risks.

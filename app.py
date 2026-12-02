@@ -286,3 +286,14 @@ fetch("https://vdk-viber-runtime-prod.bot.botpress.host/edge/bots/01e52410-60be-
 )
 </script>
 """, height=0)
+st.markdown("""
+<style>
+iframe[src*="botpress"],
+iframe[title*="webchat"] {
+    position: fixed !important;
+    bottom: 20px !important;
+    right: 20px !important;
+    z-index: 999999 !important;
+}
+</style>
+""", unsafe_allow_html=True)

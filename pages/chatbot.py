@@ -11,5 +11,5 @@ if question:
     st.chat_message("user").write(question)
  
 client = OpenAI(
-    api_key=st.secrets["OPENAI_API_KEY"]
+   API_KEY = st.secrets["OPENWEATHER_API_KEY"]
 )

@@ -3,9 +3,7 @@ import requests
 import base64
 from logo import show_logo
 from assets.theme import apply_theme
-from botpress_chat import load_chatbot
 
-load_chatbot()
 # -----------------------------
 # PAGE CONFIG
 # -----------------------------

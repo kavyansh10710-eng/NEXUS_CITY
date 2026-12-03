@@ -1,5 +1,8 @@
 /* Background */
 
+.block-container {
+    padding-top: 1rem !important;
+}
 .stApp {
 
     background:

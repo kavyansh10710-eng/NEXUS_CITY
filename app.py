@@ -269,5 +269,9 @@ st.markdown("---")
 # FOOTER
 # -----------------------------
 st.markdown("---")
+import streamlit.components.v1 as components
 
+components.html("""
+YOUR_BOTPRESS_EMBED_CODE
+""", height=0)
 

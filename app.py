@@ -30,7 +30,40 @@ def load_css():
         pass
 
 load_css()
+st.markdown("""
+<style>
 
+/* Top white space દૂર કરો */
+.block-container {
+    padding-top: 0.5rem !important;
+    padding-bottom: 1rem !important;
+    max-width: 95% !important;
+}
+
+/* Scroll ઓછો કરવા */
+section.main > div {
+    padding-top: 0rem !important;
+}
+
+/* Botpress Fixed Position */
+#bp-web-widget-container,
+.bpFab,
+.bpWebchat {
+    position: fixed !important;
+    bottom: 20px !important;
+    right: 20px !important;
+    z-index: 999999 !important;
+}
+
+/* Hero Section Compact */
+.hero-title {
+    margin-top: 0px !important;
+    margin-bottom: 5px !important;
+    padding-top: 5px !important;
+}
+
+</style>
+""", unsafe_allow_html=True)
 # -----------------------------
 # LOGO & Theme
 # -----------------------------
@@ -88,7 +121,7 @@ st.sidebar.metric(
 # HERO SECTION (New Title + Neon Gradient)
 # -----------------------------
 st.markdown("""
-<div style="text-align:center; padding:25px 10px;">
+<div class="hero-title" style="text-align:center; padding:5px 5px;">
     <h1 style="
         font-size: 48px;
         font-weight: 800;

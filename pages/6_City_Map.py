@@ -402,6 +402,18 @@ if os.path.exists("nexus_data.json"):
     st.success("✅ nexus_data.json Created")
 else:
     st.error("❌ nexus_data.json Not Found")
+    
+st.subheader("🔍 NEXUS Live JSON Data")
+
+try:
+    with open("nexus_data.json", "r") as f:
+        data = json.load(f)
+
+    st.json(data)
+
+except:
+    st.warning("JSON file not found")
+    
 st.success(
     f"✅ Monitoring {len(df)} Major Indian Cities"
 )

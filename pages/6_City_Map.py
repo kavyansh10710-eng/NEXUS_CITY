@@ -396,7 +396,12 @@ st_folium(
     use_container_width=True,
     height=800
 )
+import os
 
+if os.path.exists("nexus_data.json"):
+    st.success("✅ nexus_data.json Created")
+else:
+    st.error("❌ nexus_data.json Not Found")
 st.success(
     f"✅ Monitoring {len(df)} Major Indian Cities"
 )

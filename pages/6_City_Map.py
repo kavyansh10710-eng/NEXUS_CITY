@@ -173,13 +173,13 @@ def get_weather_data(lat, lon):
             )
 
         nexus_data = {
-            "temperature": round(temp, 1),
+            "temp": round(temp, 1),
             "humidity": humidity,
-            "wind_speed": round(wind, 1),
+            "wind": round(wind, 1),
             "weather": condition,
             "rainfall": rainfall,
             "aqi": min(aqi, 500)
-         }
+        }
 
         return nexus_data
 

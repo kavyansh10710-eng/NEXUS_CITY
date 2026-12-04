@@ -179,15 +179,13 @@ def get_weather_data(lat, lon):
             "wind": round(wind, 1),
             "weather": condition,
             "rainfall": rainfall,
-            "aqi": min(aqi, 500)
+            "aqi": min(aqi, 500),
+            "aqi_status": aqi_status
         }
 
         try:
             with open("nexus_data.json", "w") as f:
                 json.dump(nexus_data, f)
-                
-            import os
-            st.write("JSON Location:", os.path.abspath("nexus_data.json"))
             
         except:
             pass

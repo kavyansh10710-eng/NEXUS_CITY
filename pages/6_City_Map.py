@@ -185,6 +185,10 @@ def get_weather_data(lat, lon):
         try:
             with open("nexus_data.json", "w") as f:
                 json.dump(nexus_data, f)
+                
+            import os
+            st.write("JSON Location:", os.path.abspath("nexus_data.json"))
+            
         except:
             pass
             

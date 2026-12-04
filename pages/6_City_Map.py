@@ -181,7 +181,7 @@ def get_weather_data(lat, lon):
             "aqi": min(aqi, 500)
          }
 
-return nexus_data
+        return nexus_data
 
     except:
         return None

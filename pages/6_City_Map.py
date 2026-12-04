@@ -6,6 +6,7 @@ import streamlit as st
 import pandas as pd
 import folium
 import requests
+import json
 
 from folium.features import DivIcon
 from streamlit_folium import st_folium
@@ -181,8 +182,14 @@ def get_weather_data(lat, lon):
             "aqi": min(aqi, 500)
         }
 
+        try:
+            with open("nexus_data.json", "w") as f:
+                json.dump(nexus_data, f)
+        except:
+            pass
+            
         return nexus_data
-
+        
     except:
         return None
 

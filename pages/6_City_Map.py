@@ -415,7 +415,13 @@ try:
 
 except:
     st.warning("JSON file not found")
-    
+
+st.download_button(
+    "📄 Download Live JSON",
+    open("nexus_data.json", "rb"),
+    file_name="nexus_data.json",
+    mime="application/json"
+)
 st.success(
     f"✅ Monitoring {len(df)} Major Indian Cities"
 )

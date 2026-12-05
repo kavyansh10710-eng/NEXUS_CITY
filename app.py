@@ -110,7 +110,7 @@ st.sidebar.metric(
 import json
 
 try:
-    with open("nexus_data.json", "r") as f:
+   with open("/mount/src/nexus_city/nexus_data.json", "r") as f:
         live_data = json.load(f)
 
     st.sidebar.success("🟢 Live Data Available")
@@ -130,9 +130,8 @@ try:
         f"{live_data['humidity']}%"
     )
 
-except:
-    st.sidebar.error("🔴 Live Data Offline")
-
+except Exception as e:
+    st.sidebar.error(f"🔴 Error: {e}")
 # -----------------------------
 # HERO SECTION (New Title + Neon Gradient)
 # -----------------------------

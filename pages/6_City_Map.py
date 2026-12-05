@@ -410,7 +410,9 @@ st.subheader("🔍 NEXUS Live JSON Data")
 try:
     with open("nexus_data.json", "r") as f:
         data = json.load(f)
-
+    with open("data/live_data.json", "w") as f:
+        json.dump(nexus_data, f)
+    
     st.json(data)
 
 except:

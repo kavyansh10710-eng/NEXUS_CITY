@@ -107,7 +107,31 @@ st.sidebar.metric(
     "Prediction Accuracy",
     "94%"
 )
+import json
 
+try:
+    with open("nexus_data.json", "r") as f:
+        live_data = json.load(f)
+
+    st.sidebar.success("🟢 Live Data Available")
+
+    st.sidebar.metric(
+        "🌡 Temperature",
+        f"{live_data['temp']}°C"
+    )
+
+    st.sidebar.metric(
+        "🌫 AQI",
+        live_data['aqi']
+    )
+
+    st.sidebar.metric(
+        "💧 Humidity",
+        f"{live_data['humidity']}%"
+    )
+
+except:
+    st.sidebar.error("🔴 Live Data Offline")
 
 # -----------------------------
 # HERO SECTION (New Title + Neon Gradient)

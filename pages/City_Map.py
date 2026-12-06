@@ -6,7 +6,6 @@ import streamlit as st
 import pandas as pd
 import folium
 import requests
-import json
 
 from folium.features import DivIcon
 from streamlit_folium import st_folium

@@ -173,7 +173,17 @@ def get_weather_data(lat, lon):
                 * (pm25 - 250.5)
             )
 
+        nexus_data = {
+            "temp": round(temp, 1),
+            "humidity": humidity,
+            "wind": round(wind, 1),
+            "weather": condition,
+            "rainfall": rainfall,
+            "aqi": min(aqi, 500),
+            "aqi_status": aqi_status
+        }
         
+        return nexus_data
         
     except:
         return None

@@ -3,7 +3,7 @@ import requests
 import base64
 from logo import show_logo
 from assets.theme import apply_theme
-
+from hubspot_chat import load_hubspot_chat
 
 # -----------------------------
 # PAGE CONFIG
@@ -58,7 +58,7 @@ section.main > div {
 # LOGO & Theme
 # -----------------------------
 apply_theme()
-
+load_hubspot_chat()
 # -----------------------------
 # SET BACKGROUND IMAGE (GitHub File: assets/hero_banner.png)
 # -----------------------------

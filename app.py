@@ -3,18 +3,6 @@ import requests
 import base64
 from logo import show_logo
 from assets.theme import apply_theme
-from theme import apply_theme, render_header, render_footer
-
-apply_theme(mode="Both")
-render_header(
-    title="NEXUS City AI",
-    subtitle="Your Intelligent Digital World"
-)
-
-# Your existing app code here
-
-render_footer()
-
 
 
 # -----------------------------

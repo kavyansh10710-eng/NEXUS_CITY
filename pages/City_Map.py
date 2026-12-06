@@ -182,14 +182,7 @@ def get_weather_data(lat, lon):
             "aqi": min(aqi, 500),
             "aqi_status": aqi_status
         }
-
-        try:
-            with open("nexus_data.json", "w") as f:
-                json.dump(nexus_data, f)
-            
-        except:
-            pass
-            
+        
         return nexus_data
         
     except:
@@ -397,32 +390,6 @@ st_folium(
     m,
     use_container_width=True,
     height=800
-)
-import os
-
-if os.path.exists("nexus_data.json"):
-    st.success("✅ nexus_data.json Created")
-else:
-    st.error("❌ nexus_data.json Not Found")
-    
-st.subheader("🔍 NEXUS Live JSON Data")
-
-try:
-    with open("nexus_data.json", "r") as f:
-        data = json.load(f)
-    with open("data/live_data.json", "w") as f:
-        json.dump(nexus_data, f)
-    
-    st.json(data)
-
-except:
-    st.warning("JSON file not found")
-
-st.download_button(
-    "📄 Download Live JSON",
-    open("nexus_data.json", "rb"),
-    file_name="nexus_data.json",
-    mime="application/json"
 )
 st.success(
     f"✅ Monitoring {len(df)} Major Indian Cities"

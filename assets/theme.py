@@ -1,369 +1,314 @@
+"""
+NEXUS Crystal Weather Theme
+A clean, professional Streamlit theme with white + sky-blue glass styling
+and a distinctive NEXUS infinity mark in the sidebar.
+
+Save this file as: theme.py
+"""
+
 import streamlit as st
 
-"""
-NEXUS City AI — Crystal Glass Theme
-Display modes: Light + Dark
-Usage:
-    st.set_page_config(page_title="NEXUS City AI", layout="wide")
-    from theme import apply_theme, render_header, render_card, render_footer
-    apply_theme()  # Shows Light/Dark selector in sidebar
-"""
-
-# ----------------------------------------------------------
-# CENTRAL THEME TOKENS
-# ----------------------------------------------------------
 
 THEMES = {
     "Light": {
-        "bg": "#F1F5F9",
-        "surface": "rgba(255, 255, 255, 0.88)",
+        "page": "#F4FAFF",
+        "surface": "rgba(255, 255, 255, 0.78)",
         "surface_solid": "#FFFFFF",
-        "surface_soft": "#EAF2F8",
-        "text": "#102033",
-        "muted": "#64748B",
-        "primary": "#0EA5E9",
-        "primary_dark": "#0369A1",
-        "accent": "#67E8F9",
-        "border": "rgba(148, 163, 184, 0.28)",
-        "sidebar": "#E8F1F8",
-        "sidebar_text": "#102033",
-        "shadow": "rgba(15, 23, 42, 0.08)",
-        "hero_start": "#075985",
-        "hero_end": "#0EA5E9",
+        "text": "#15324B",
+        "muted": "#668198",
+        "primary": "#269FE8",
+        "primary_dark": "#137FC4",
+        "border": "rgba(92, 174, 224, 0.22)",
+        "shadow": "0 12px 35px rgba(49, 132, 181, 0.10)",
+        "sidebar": "#EAF6FF",
+        "sidebar_text": "#15324B",
         "input": "#FFFFFF",
     },
     "Dark": {
-        "bg": "#07111F",
-        "surface": "rgba(17,  thirty, 48, 0.82)",
-        "surface_solid": "#111E30",
-        "surface_soft": "#17283D",
-        "text": "#E6F3FF",
-        "muted": "#9FB3C8",
-        "primary": "#38BDF8",
-        "primary_dark": "#0284C7",
-        "accent": "#67E8F9",
-        "border": "rgba(125, 211, 252, 0.18)",
-        "sidebar": "#0B1929",
-        "sidebar_text": "#E6F3FF",
-        "shadow": "rgba(0, 0, 0, 0.25)",
-        "hero_start": "#082F49",
-        "hero_end": "#0369A1",
-        "input": "#122238",
+        "page": "#0B1724",
+        "surface": "rgba(21, 43, 62, 0.78)",
+        "surface_solid": "#152B3E",
+        "text": "#EAF6FF",
+        "muted": "#A7C0D3",
+        "primary": "#55BFFF",
+        "primary_dark": "#2C9FEA",
+        "border": "rgba(117, 199, 246, 0.20)",
+        "shadow": "0 12px 35px rgba(0, 0, 0, 0.20)",
+        "sidebar": "#102438",
+        "sidebar_text": "#EAF6FF",
+        "input": "#173149",
     },
 }
 
-# Corrected CSS-safe dark surface value.
-THEMES["Dark"]["surface"] = "rgba(17, 30, 48, 0.88)"
 
-
-def _get_mode(mode=None):
-    """Resolve the active theme mode from argument or session state."""
-    if mode in ("Light", "Dark"):
-        st.session_state["nexus_theme_mode"] = mode
-    elif "nexus_theme_mode" not in st.session_state:
-        st.session_state["nexus_theme_mode"] = "Light"
-
-    return st.session_state["nexus_theme_mode"]
-
-
-def apply_theme(mode="Both", show_switch=True):
-    """
-    Apply the Crystal Glass theme.
-
-    mode:
-        "Both"  -> show a Light/Dark selector in the sidebar
-        "Light" -> force Light mode
-        "Dark"  -> force Dark mode
-
-    Call this after st.set_page_config().
-    """
-    if mode == "Both" and show_switch:
-        # Keep the selector in the sidebar so the user can switch modes.
-        current = st.session_state.get("nexus_theme_mode", "Light")
-        st.sidebar.markdown("### Appearance")
-        st.sidebar.radio(
-            "Theme mode",
-            options=["Light", "Dark"],
-            index=0 if current == "Light" else 1,
-            key="nexus_theme_mode",
-            horizontal=True,
-        )
-        active_mode = st.session_state["nexus_theme_mode"]
-    else:
-        active_mode = _get_mode(mode if mode in ("Light", "Dark") else None)
-
-    c = THEMES[active_mode]
-
-    st.markdown(
-        f"""
-        <style>
-        :root {{
-            --nx-bg: {c["bg"]};
-            --nx-surface: {c["surface"]};
-            --nx-surface-solid: {c["surface_solid"]};
-            --nx-surface-soft: {c["surface_soft"]};
-            --nx-text: {c["text"]};
-            --nx-muted: {c["muted"]};
-            --nx-primary: {c["primary"]};
-            --nx-primary-dark: {c["primary_dark"]};
-            --nx-accent: {c["accent"]};
-            --nx-border: {c["border"]};
-            --nx-shadow: {c["shadow"]};
-            --nx-input: {c["input"]};
-        }}
-
-        /* APP CANVAS */
-        .stApp {{
-            background:
-                radial-gradient(circle at 8% 5%, {c["accent"]}22, transparent 28%),
-                radial-gradient(circle at 92% 12%, {c["primary"]}18, transparent 30%),
-                {c["bg"]} !important;
-            color: {c["text"]} !important;
-            font-family: Inter, "Segoe UI", sans-serif;
-        }}
-
-        .block-container {{
-            max-width: 1380px;
-            padding-top: 1.8rem;
-            padding-bottom: 3rem;
-        }}
-
-        /* SIDEBAR */
-        section[data-testid="stSidebar"] {{
-            background: {c["sidebar"]} !important;
-            border-right: 1px solid {c["border"]};
-        }}
-        section[data-testid="stSidebar"] * {{
-            color: {c["sidebar_text"]};
-        }}
-
-        /* TEXT */
-        h1, h2, h3, h4, h5, h6 {{
-            color: {c["text"]} !important;
-            font-weight: 750 !important;
-            letter-spacing: -0.02em;
-        }}
-        p, label, .stMarkdown, [data-testid="stCaptionContainer"] {{
-            color: {c["text"]};
-        }}
-        [data-testid="stCaptionContainer"] p {{
-            color: {c["muted"]} !important;
-        }}
-
-        /* GLASS PANELS / METRICS */
-        div[data-testid="stMetric"],
-        div[data-testid="stVerticalBlockBorderWrapper"] {{
-            background: {c["surface"]};
-            border: 1px solid {c["border"]};
-            border-radius: 20px;
-            box-shadow: 0 10px 28px {c["shadow"]};
-            backdrop-filter: blur(16px);
-        }}
-        div[data-testid="stMetric"] {{
-            padding: 18px 20px;
-        }}
-        div[data-testid="stMetricLabel"] {{
-            color: {c["muted"]} !important;
-            font-weight: 600;
-        }}
-        div[data-testid="stMetricValue"] {{
-            color: {c["primary"]} !important;
-            font-weight: 800;
-        }}
-
-        /* BUTTONS */
-        .stButton > button,
-        .stDownloadButton > button {{
-            background: linear-gradient(135deg, {c["primary"]}, {c["primary_dark"]});
-            color: #FFFFFF !important;
-            border: 1px solid transparent;
-            border-radius: 12px;
-            padding: 0.62rem 1.15rem;
-            font-weight: 700;
-            transition: all 0.22s ease;
-            box-shadow: 0 5px 16px {c["primary"]}30;
-        }}
-        .stButton > button:hover,
-        .stDownloadButton > button:hover {{
-            transform: translateY(-2px);
-            filter: brightness(1.06);
-            box-shadow: 0 9px 22px {c["primary"]}40;
-        }}
-
-        /* INPUTS */
-        .stTextInput input,
-        .stTextArea textarea,
-        .stNumberInput input {{
-            background: {c["input"]} !important;
-            color: {c["text"]} !important;
-            border: 1px solid {c["border"]} !important;
-            border-radius: 12px !important;
-        }}
-        .stTextInput input:focus,
-        .stTextArea textarea:focus,
-        .stNumberInput input:focus {{
-            border-color: {c["primary"]} !important;
-            box-shadow: 0 0 0 2px {c["accent"]}55 !important;
-        }}
-
-        /* SELECTS */
-        div[data-baseweb="select"] > div {{
-            background: {c["input"]} !important;
-            color: {c["text"]} !important;
-            border-color: {c["border"]} !important;
-            border-radius: 11px !important;
-        }}
-
-        /* TABS */
-        .stTabs [data-baseweb="tab-list"] {{
-            gap: 8px;
-            border-bottom: 1px solid {c["border"]};
-        }}
-        .stTabs [data-baseweb="tab"] {{
-            color: {c["muted"]} !important;
-            border-radius: 10px 10px 0 0;
-            padding: 10px 16px;
-        }}
-        .stTabs [aria-selected="true"] {{
-            color: {c["primary"]} !important;
-            border-bottom: 3px solid {c["primary"]} !important;
-        }}
-
-        /* PROGRESS */
-        .stProgress > div > div > div {{
-            background: linear-gradient(90deg, {c["primary"]}, {c["accent"]});
-            border-radius: 20px;
-        }}
-
-        /* EXPANDERS */
-        details[data-testid="stExpander"] {{
-            background: {c["surface"]};
-            border: 1px solid {c["border"]};
-            border-radius: 14px;
-        }}
-
-        /* DATAFRAME */
-        div[data-testid="stDataFrame"] {{
-            border: 1px solid {c["border"]};
-            border-radius: 14px;
-            overflow: hidden;
-        }}
-
-        /* CUSTOM NEXUS COMPONENTS */
-        .nexus-hero {{
-            background: linear-gradient(120deg, {c["hero_start"]}, {c["hero_end"]});
-            border: 1px solid {c["accent"]}55;
-            border-radius: 24px;
-            padding: 30px 32px;
-            margin-bottom: 24px;
-            color: #FFFFFF;
-            box-shadow: 0 14px 35px {c["primary"]}25;
-        }}
-        .nexus-hero h1 {{
-            color: #FFFFFF !important;
-            margin: 0 0 8px 0;
-            font-size: clamp(1.7rem, 3vw, 2.5rem);
-        }}
-        .nexus-hero p {{
-            color: #E0F7FF !important;
-            margin: 0;
-        }}
-
-        .nexus-card {{
-            background: {c["surface"]};
-            border: 1px solid {c["border"]};
-            border-radius: 18px;
-            padding: 21px;
-            box-shadow: 0 8px 24px {c["shadow"]};
-            backdrop-filter: blur(14px);
-            transition: transform 0.22s ease, box-shadow 0.22s ease;
-            margin-bottom: 14px;
-        }}
-        .nexus-card:hover {{
-            transform: translateY(-4px);
-            border-color: {c["primary"]}80;
-            box-shadow: 0 14px 30px {c["primary"]}20;
-        }}
-        .nexus-card h3 {{
-            color: {c["primary"]} !important;
-            margin: 0 0 8px 0;
-        }}
-        .nexus-card p {{
-            color: {c["muted"]} !important;
-            margin: 0;
-            line-height: 1.55;
-        }}
-
-        .nexus-pill {{
-            display: inline-block;
-            padding: 5px 11px;
-            border-radius: 999px;
-            color: {c["primary_dark"]};
-            background: {c["accent"]}35;
-            border: 1px solid {c["accent"]}80;
-            font-size: 0.78rem;
-            font-weight: 700;
-        }}
-
-        .nexus-footer {{
-            text-align: center;
-            color: {c["muted"]};
-            padding: 22px 10px;
-            font-size: 0.85rem;
-        }}
-
-        hr {{
-            border-color: {c["border"]};
-        }}
-        ::-webkit-scrollbar {{ width: 7px; }}
-        ::-webkit-scrollbar-thumb {{
-            background: {c["primary"]}80;
-            border-radius: 10px;
-        }}
-        </style>
+def render_sidebar_brand():
+    """Render the NEXUS infinity logo and brand in the Streamlit sidebar."""
+    st.sidebar.markdown(
+        """
+        <div class="nexus-brand">
+            <div class="nexus-mark"><span>∞</span></div>
+            <div class="nexus-brand-copy">
+                <div class="nexus-name">NEXUS</div>
+                <div class="nexus-tagline">INFINITY • SMART WORLD</div>
+            </div>
+        </div>
+        <div class="nexus-sidebar-line"></div>
         """,
         unsafe_allow_html=True,
     )
 
 
-def render_header(
-    title="NEXUS City AI",
-    subtitle="Intelligent City • Connected Future",
-    badge="SMART CITY COMMAND CENTER",
-):
-    """Render a reusable Crystal Glass hero header."""
+def apply_theme(mode="Both", show_switch=True, show_logo=True):
+    """
+    Apply the Crystal Weather theme.
+
+    Args:
+        mode: "Light", "Dark", or "Both".
+        show_switch: Show the Light/Dark selector when mode="Both".
+        show_logo: Show the NEXUS infinity logo in the sidebar.
+    """
+    if mode not in ("Light", "Dark", "Both"):
+        mode = "Both"
+
+    if mode == "Both" and show_switch:
+        selected = st.sidebar.radio(
+            "Appearance",
+            ["Light", "Dark"],
+            horizontal=True,
+            key="nexus_crystal_weather_mode",
+            label_visibility="collapsed",
+        )
+    elif mode == "Both":
+        selected = "Light"
+    else:
+        selected = mode
+
+    theme = THEMES[selected]
+
+    css = """
+    <style>
+    :root {
+        color-scheme: __COLOR_SCHEME__;
+    }
+
+    .stApp {
+        background:
+            radial-gradient(circle at 8% 4%, rgba(119, 207, 255, 0.18), transparent 28%),
+            radial-gradient(circle at 92% 10%, rgba(174, 226, 255, 0.22), transparent 26%),
+            __PAGE__ !important;
+        color: __TEXT__;
+    }
+
+    [data-testid="stHeader"] {
+        background: transparent;
+    }
+
+    [data-testid="stSidebar"] {
+        background: __SIDEBAR__ !important;
+        border-right: 1px solid __BORDER__;
+    }
+
+    [data-testid="stSidebar"] * {
+        color: __SIDEBAR_TEXT__;
+    }
+
+    .nexus-brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 18px 10px 12px 8px;
+    }
+
+    .nexus-mark {
+        width: 48px;
+        height: 48px;
+        flex: 0 0 48px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 16px;
+        background: linear-gradient(145deg, #FFFFFF 0%, #DDF3FF 48%, #A8DFFF 100%);
+        border: 1px solid rgba(67, 166, 225, 0.35);
+        box-shadow: 0 7px 20px rgba(44, 153, 213, 0.20), inset 0 1px 0 #FFFFFF;
+    }
+
+    .nexus-mark span {
+        font-family: Georgia, serif;
+        font-size: 39px;
+        line-height: 1;
+        font-weight: 700;
+        color: #168FD3 !important;
+        transform: translateY(-2px);
+        text-shadow: 0 2px 8px rgba(22, 143, 211, 0.16);
+    }
+
+    .nexus-brand-copy { min-width: 0; }
+    .nexus-name {
+        font-size: 21px;
+        font-weight: 850;
+        letter-spacing: 2.4px;
+        line-height: 1.15;
+        color: __SIDEBAR_TEXT__ !important;
+    }
+    .nexus-tagline {
+        margin-top: 4px;
+        font-size: 8px;
+        font-weight: 750;
+        letter-spacing: 1.35px;
+        color: __MUTED__ !important;
+        white-space: nowrap;
+    }
+    .nexus-sidebar-line {
+        height: 1px;
+        margin: 3px 4px 18px;
+        background: linear-gradient(90deg, transparent, __PRIMARY__, transparent);
+        opacity: .48;
+    }
+
+    .nexus-hero {
+        padding: 24px 26px;
+        margin: 8px 0 22px;
+        border-radius: 24px;
+        border: 1px solid __BORDER__;
+        background: linear-gradient(120deg, rgba(255,255,255,.92), rgba(220,243,255,.72));
+        box-shadow: __SHADOW__;
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+    }
+    .nexus-hero-kicker {
+        color: __PRIMARY_DARK__;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+    }
+    .nexus-hero-title {
+        color: #15324B;
+        font-size: clamp(26px, 4vw, 38px);
+        font-weight: 850;
+        letter-spacing: -1.1px;
+        margin: 7px 0 5px;
+    }
+    .nexus-hero-subtitle {
+        color: #668198;
+        font-size: 14px;
+        margin: 0;
+    }
+
+    .nexus-glass-card {
+        padding: 20px;
+        border-radius: 20px;
+        border: 1px solid __BORDER__;
+        background: __SURFACE__;
+        box-shadow: __SHADOW__;
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        margin-bottom: 14px;
+    }
+
+    [data-testid="stMetric"] {
+        background: __SURFACE__;
+        border: 1px solid __BORDER__;
+        border-radius: 18px;
+        padding: 16px 18px;
+        box-shadow: __SHADOW__;
+        backdrop-filter: blur(14px);
+    }
+
+    .stButton > button, .stDownloadButton > button {
+        border: 0;
+        border-radius: 12px;
+        padding: 0.58rem 1.15rem;
+        color: white !important;
+        font-weight: 750;
+        background: linear-gradient(110deg, __PRIMARY__, __PRIMARY_DARK__);
+        box-shadow: 0 7px 18px rgba(38, 159, 232, .20);
+        transition: transform .18s ease, box-shadow .18s ease;
+    }
+    .stButton > button:hover, .stDownloadButton > button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 22px rgba(38, 159, 232, .27);
+    }
+
+    .stTextInput input, .stTextArea textarea, .stSelectbox [data-baseweb="select"],
+    .stNumberInput input, .stDateInput input {
+        border-radius: 11px !important;
+        background: __INPUT__ !important;
+    }
+
+    [data-testid="stTabs"] button {
+        border-radius: 10px 10px 0 0;
+        font-weight: 700;
+    }
+
+    [data-testid="stProgressBar"] > div > div {
+        background: linear-gradient(90deg, __PRIMARY__, #8AD8FF);
+    }
+
+    .nexus-footer {
+        text-align: center;
+        color: __MUTED__;
+        font-size: 11px;
+        padding: 22px 8px 8px;
+        letter-spacing: .3px;
+    }
+
+    @media (max-width: 640px) {
+        .nexus-hero { padding: 19px; border-radius: 18px; }
+        .nexus-glass-card { padding: 15px; border-radius: 16px; }
+        .nexus-mark { width: 42px; height: 42px; flex-basis: 42px; }
+        .nexus-mark span { font-size: 34px; }
+    }
+    </style>
+    """
+
+    replacements = {
+        "__COLOR_SCHEME__": "light" if selected == "Light" else "dark",
+        "__PAGE__": theme["page"],
+        "__TEXT__": theme["text"],
+        "__SIDEBAR__": theme["sidebar"],
+        "__BORDER__": theme["border"],
+        "__SIDEBAR_TEXT__": theme["sidebar_text"],
+        "__MUTED__": theme["muted"],
+        "__PRIMARY__": theme["primary"],
+        "__PRIMARY_DARK__": theme["primary_dark"],
+        "__SHADOW__": theme["shadow"],
+        "__SURFACE__": theme["surface"],
+        "__INPUT__": theme["input"],
+    }
+    for key, value in replacements.items():
+        css = css.replace(key, value)
+
+    st.markdown(css, unsafe_allow_html=True)
+
+    if show_logo:
+        render_sidebar_brand()
+
+    return selected
+
+
+def render_header(title="NEXUS Crystal Weather", subtitle="A smarter view of your world", kicker="NEXUS INFINITY"):
+    """Render a polished page header."""
     st.markdown(
         f"""
         <div class="nexus-hero">
-            <span class="nexus-pill">{badge}</span>
-            <h1>🌐 {title}</h1>
-            <p>{subtitle}</p>
+            <div class="nexus-hero-kicker">{kicker}</div>
+            <div class="nexus-hero-title">{title}</div>
+            <p class="nexus-hero-subtitle">{subtitle}</p>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
 
-def render_card(title, description, icon="✨"):
-    """Render a reusable glass-style dashboard card."""
+def render_card(content):
+    """Render HTML content inside a glass-style card."""
     st.markdown(
-        f"""
-        <div class="nexus-card">
-            <h3>{icon} {title}</h3>
-            <p>{description}</p>
-        </div>
-        """,
+        f'<div class="nexus-glass-card">{content}</div>',
         unsafe_allow_html=True,
     )
 
 
-def render_footer():
-    """Render the NEXUS City AI footer."""
-    st.markdown(
-        """
-        <div class="nexus-footer">
-            🌐 NEXUS City AI · Intelligent City, Connected Future
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+def render_footer(text="Powered by NEXUS ∞ • Crystal Weather Interface"):
+    """Render a small footer."""
+    st.markdown(f'<div class="nexus-footer">{text}</div>', unsafe_allow_html=True)

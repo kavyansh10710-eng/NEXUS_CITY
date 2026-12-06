@@ -105,7 +105,7 @@ st.sidebar.metric(
     "Prediction Accuracy",
     "94%"
 )
-import json
+
 
 
 # -----------------------------

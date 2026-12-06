@@ -107,29 +107,7 @@ st.sidebar.metric(
 )
 import json
 
-try:
-   with open("/mount/src/nexus_city/nexus_data.json", "r") as f:
-        live_data = json.load(f)
 
-   st.sidebar.success("🟢 Live Data Available")
-
-   st.sidebar.metric(
-        "🌡 Temperature",
-        f"{live_data['temp']}°C"
-   )
-
-   st.sidebar.metric(
-        "🌫 AQI",
-        live_data['aqi']
-   )
-
-   st.sidebar.metric(
-        "💧 Humidity",
-        f"{live_data['humidity']}%"
-   )
-
-except Exception as e:
-    st.sidebar.error(f"🔴 Error: {e}")
 # -----------------------------
 # HERO SECTION (New Title + Neon Gradient)
 # -----------------------------

@@ -11,3 +11,4 @@ reportlab
 streamlit-autorefresh
 requests
 Pillow
+pydeck

@@ -13,7 +13,7 @@ from assets.cities import cities
 
 st.set_page_config(
     page_title="NEXUS Route Planner",
-    page_icon="🛣️",
+    page_icon="",
     layout="wide"
 )
 
@@ -89,10 +89,15 @@ dest_lon = dest_row["Longitude"]
 # BUTTON
 # =========================
 
-if st.button(
+if "route_data" not in st.session_state:
+    st.session_state.route_data = None
+    
+calculate_route = st.button(
     "🚀 Calculate Route",
     use_container_width=True
-):
+)
+
+if calculate_route:
 
     try:
 
@@ -111,10 +116,16 @@ if st.button(
 
         data = response.json()
 
-        route = data["routes"][0]
+        st.session_state.route_data = data
 
-        summary = route["summary"]
+        data = response.json()
 
+        if st.session_state.route_data:
+
+            route = st.session_state.route_data["routes"][0]
+
+            summary = route["summary"]
+            
         distance_km = round(
             summary["lengthInMeters"] / 1000,
             1

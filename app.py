@@ -196,28 +196,28 @@ with col_f1:
 # -----------------------------
     
 
-st.markdown("""
-<div style="
-    background: rgba(15, 23, 42, 0.75);
-    border: 1px solid rgba(0, 242, 254, 0.4);
-    border-radius: 15px;
-    padding: 25px 30px;
-    box-shadow: 0 0 25px rgba(0, 242, 254, 0.15);
-    backdrop-filter: blur(10px);
-    margin: 20px 0;
-">
-    <h3 style="color: #00F2FE; margin-top: 0; margin-bottom: 15px;">🌟 Key Platform Features</h3>
-    <ul style="list-style-type: none; padding-left: 0; color: #E0F2FE; font-size: 16px; line-height: 2;">
-        <li>🌊 <b>Flood Prediction:</b> Analyzes rainfall intensity and water levels to generate early flood risk warnings.</li>
-        <li>🍃 <b>Air Quality & Pollution:</b> Tracks real-time AQI, PM 2.5, PM 10, and harmful gas concentrations across the city.</li>
-        <li>🌦️ <b>Weather Intelligence:</b> Provides accurate, live updates on temperature, humidity, and wind speed.</li>
-        <li>🔮 <b>Future Scenario Simulation:</b> Uses AI modeling to forecast environmental changes and urban disaster impacts.</li>
-        <li>⚠️ <b>Real-Time Risk Assessment:</b> Evaluates environmental threats instantly and triggers actionable safety alerts.</li>
-        <li>🏙️ <b>Smart City Digital Twin:</b> Connects 128+ smart sensors into a unified digital monitoring dashboard.</li>
-    </ul>
-</div>
-""", unsafe_allow_html=True)
-# 👆 અહીં સુધી 👆
+    st.markdown("""
+    <div style="
+        background: rgba(15, 23, 42, 0.75);
+        border: 1px solid rgba(0, 242, 254, 0.4);
+        border-radius: 15px;
+        padding: 25px 30px;
+        box-shadow: 0 0 25px rgba(0, 242, 254, 0.15);
+        backdrop-filter: blur(10px);
+        margin: 20px 0;
+    ">
+        <h3 style="color: #00F2FE; margin-top: 0; margin-bottom: 15px;">🌟 Key Platform Features</h3>
+        <ul style="list-style-type: none; padding-left: 0; color: #E0F2FE; font-size: 16px; line-height: 2;">
+            <li>🌊 <b>Flood Prediction:</b> Analyzes rainfall intensity and water levels to generate early flood risk warnings.</li>
+            <li>🍃 <b>Air Quality & Pollution:</b> Tracks real-time AQI, PM 2.5, PM 10, and harmful gas concentrations across the city.</li>
+            <li>🌦️ <b>Weather Intelligence:</b> Provides accurate, live updates on temperature, humidity, and wind speed.</li>
+            <li>🔮 <b>Future Scenario Simulation:</b> Uses AI modeling to forecast environmental changes and urban disaster impacts.</li>
+            <li>⚠️ <b>Real-Time Risk Assessment:</b> Evaluates environmental threats instantly and triggers actionable safety alerts.</li>
+            <li>🏙️ <b>Smart City Digital Twin:</b> Connects 128+ smart sensors into a unified digital monitoring dashboard.</li>
+        </ul>
+    </div>
+    """, unsafe_allow_html=True)
+    # 👆 અહીં સુધી 👆
 
 # -----------------------------
 # AI MODULES

@@ -183,11 +183,9 @@ if st.session_state.emergency_results:
                 len(results)
             )
 
-       # =====================
+# =====================
 # MAP
 # =====================
-
-if len(results) != 0:
 
     m = folium.Map(
         location=[lat, lon],

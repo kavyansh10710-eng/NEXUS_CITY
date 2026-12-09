@@ -195,7 +195,7 @@ with col_f1:
 # MAIN CONTENT
 # -----------------------------
     
-# 👇 અહીં આ બોક્સવાળો કોડ ઉમેરો 👇
+
 st.markdown("""
 <div style="
     background: rgba(15, 23, 42, 0.75);

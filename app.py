@@ -4,7 +4,6 @@ import base64
 from logo import show_logo
 from assets.theme import apply_theme
 
-
 # -----------------------------
 # PAGE CONFIG
 # -----------------------------

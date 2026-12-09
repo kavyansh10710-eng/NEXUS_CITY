@@ -3,9 +3,8 @@ import requests
 import base64
 from logo import show_logo
 from assets.theme import apply_theme
-from hubspot_chat import load_hubspot_chat
 
-load_hubspot_chat()
+
 # -----------------------------
 # PAGE CONFIG
 # -----------------------------

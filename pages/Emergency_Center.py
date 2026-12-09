@@ -4,17 +4,18 @@ import requests
 import folium
 
 from streamlit_folium import st_folium
-
+from PIL import Image
 from assets.theme import apply_theme
 from assets.cities import cities
 
 # =========================
 # PAGE CONFIG
 # =========================
+favicon = Image.open("assets/favicon.png")
 
 st.set_page_config(
     page_title="NEXUS Emergency Center",
-    page_icon="🚨",
+    page_icon=favicon,
     layout="wide"
 )
 

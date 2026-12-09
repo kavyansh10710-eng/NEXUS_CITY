@@ -123,28 +123,28 @@ if calculate_route:
         )
         if st.session_state.route_data is not None:
 
-    data = st.session_state.route_data
+            data = st.session_state.route_data
 
-    route = data["routes"][0]
+        route = data["routes"][0]
 
-    summary = route["summary"]
+        summary = route["summary"]
 
-    distance_km = round(
-        summary["lengthInMeters"] / 1000,
-        1
-    )
+        distance_km = round(
+            summary["lengthInMeters"] / 1000,
+            1
+        )
 
-    travel_minutes = round(
-        summary["travelTimeInSeconds"] / 60
-    )
+        travel_minutes = round(
+            summary["travelTimeInSeconds"] / 60
+        )
 
-    travel_hours = round(
-        travel_minutes / 60,
-        1
-    )
+        travel_hours = round(
+            travel_minutes / 60,
+            1
+        )
 
-    st.success("✅ Route Loaded Successfully")
+        st.success("✅ Route Loaded Successfully")
 
-    st.write(f"Distance: {distance_km} KM")
-    st.write(f"ETA: {travel_minutes} Minutes")
-    st.write(f"Travel Time: {travel_hours} Hours")
+        st.write(f"Distance: {distance_km} KM")
+        st.write(f"ETA: {travel_minutes} Minutes")
+        st.write(f"Travel Time: {travel_hours} Hours")

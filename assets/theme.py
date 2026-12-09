@@ -7,7 +7,7 @@ Save this file as: theme.py
 """
 
 import streamlit as st
-
+import base64
 
 THEMES = {
     "Light": {
@@ -85,19 +85,33 @@ def apply_theme(mode="Both", show_switch=True, show_logo=True):
 
     theme = THEMES[selected]
 
+        try:
+        with open("background.png", "rb") as image_file:
+            bg_image = base64.b64encode(image_file.read()).decode()
+    except:
+        bg_image = ""
+        
     css = """
     <style>
     :root {
         color-scheme: __COLOR_SCHEME__;
     }
 
-    .stApp {
-        background:
-            radial-gradient(circle at 8% 4%, rgba(119, 207, 255, 0.18), transparent 28%),
-            radial-gradient(circle at 92% 10%, rgba(174, 226, 255, 0.22), transparent 26%),
-            __PAGE__ !important;
-        color: __TEXT__;
-    }
+   .stApp {
+    background:
+        linear-gradient(
+            rgba(5, 8, 22, 0.75),
+            rgba(5, 8, 22, 0.75)
+        ),
+        url("data:image/png;base64,__BG_IMAGE__");
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+
+    color: __TEXT__;
+}
 
     [data-testid="stHeader"] {
         background: transparent;
@@ -263,6 +277,7 @@ def apply_theme(mode="Both", show_switch=True, show_logo=True):
     """
 
     replacements = {
+        "__BG_IMAGE__": bg_image,
         "__COLOR_SCHEME__": "light" if selected == "Light" else "dark",
         "__PAGE__": theme["page"],
         "__TEXT__": theme["text"],

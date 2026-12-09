@@ -12,3 +12,4 @@ streamlit-autorefresh
 requests
 Pillow
 pydeck
+fpdf

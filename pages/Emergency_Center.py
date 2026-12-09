@@ -150,13 +150,14 @@ if st.session_state.emergency_results:
         []
     )
 
-    if len(results) == 0:
+    if len(results) != 0:
 
-        st.warning(
-            "No results found."
+        m = folium.Map(
+            location=[lat, lon],
+            zoom_start=13,
+            tiles=None,
+            control_scale=True
         )
-
-    else:
 
         # =====================
         # STATS

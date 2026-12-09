@@ -182,113 +182,113 @@ if st.session_state.emergency_results:
                 len(results)
             )
 
-        # =====================
-        # MAP
-        # =====================
+       # =====================
+# MAP
+# =====================
+
 if len(results) != 0:
 
-       m = folium.Map(
-           location=[lat, lon],
-           zoom_start=13,
-           tiles=None,
-           control_scale=True
-       )
+    m = folium.Map(
+        location=[lat, lon],
+        zoom_start=13,
+        tiles=None,
+        control_scale=True
+    )
 
-       folium.TileLayer(
-           tiles="https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}",
-           attr="Google",
-           name="Google Hybrid"
-            ).add_to(m)
+    folium.TileLayer(
+        tiles="https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}",
+        attr="Google",
+        name="Google Hybrid"
+    ).add_to(m)
 
+    folium.Marker(
+        [lat, lon],
+        tooltip=city,
+        icon=folium.Icon(
+            color="blue"
+        )
+    ).add_to(m)
+
+    table_data = []
+
+    for item in results:
+
+        name = item["poi"]["name"]
+
+        address = item["address"].get(
+            "freeformAddress",
+            "Unknown"
+        )
+
+        distance = round(
+            item.get("dist", 0)
+        )
+
+        p_lat = item["position"]["lat"]
+        p_lon = item["position"]["lon"]
+
+        table_data.append(
+            {
+                "Name": name,
+                "Distance (m)": distance,
+                "Address": address
+            }
+        )
+
+        if service == "Hospital":
+            color = "red"
+
+        elif service == "Police":
+            color = "darkblue"
+
+        else:
+            color = "orange"
 
         folium.Marker(
-            [lat, lon],
-            tooltip=city,
+            [p_lat, p_lon],
+            tooltip=name,
+            popup=f"""
+            <b>{name}</b>
+            <br>
+            {address}
+            <br>
+            Distance:
+            {distance} m
+            """,
             icon=folium.Icon(
-                color="blue"
+                color=color
             )
         ).add_to(m)
 
-        table_data = []
+    st_folium(
+        m,
+        height=650,
+        use_container_width=True
+    )
 
-        for item in results:
+    # =====================
+    # TABLE
+    # =====================
 
-            name = item["poi"]["name"]
+    st.subheader(
+        f"📋 Nearby {service}"
+    )
 
-            address = item["address"].get(
-                "freeformAddress",
-                "Unknown"
-            )
+    st.dataframe(
+        pd.DataFrame(
+            table_data
+        ),
+        use_container_width=True
+    )
 
-            distance = round(
-                item.get("dist", 0)
-            )
+    # =====================
+    # TOP RESULT
+    # =====================
 
-            p_lat = item["position"]["lat"]
-            p_lon = item["position"]["lon"]
+    nearest = table_data[0]
 
-            table_data.append(
-                {
-                    "Name": name,
-                    "Distance (m)": distance,
-                    "Address": address
-                }
-            )
-
-            if service == "Hospital":
-                color = "red"
-
-            elif service == "Police":
-                color = "darkblue"
-
-            else:
-                color = "orange"
-
-            folium.Marker(
-                [p_lat, p_lon],
-                tooltip=name,
-                popup=f"""
-                <b>{name}</b>
-                <br>
-                {address}
-                <br>
-                Distance:
-                {distance} m
-                """,
-                icon=folium.Icon(
-                    color=color
-                )
-            ).add_to(m)
-
-        st_folium(
-            m,
-            height=650,
-            use_container_width=True
-        )
-
-        # =====================
-        # TABLE
-        # =====================
-
-        st.subheader(
-            f"📋 Nearby {service}"
-        )
-
-        st.dataframe(
-            pd.DataFrame(
-                table_data
-            ),
-            use_container_width=True
-        )
-
-        # =====================
-        # TOP RESULT
-        # =====================
-
-        nearest = table_data[0]
-
-        st.success(
-            f"✅ Nearest {service}: "
-            f"{nearest['Name']} "
-            f"({nearest['Distance (m)']} m)"
-        )
+    st.success(
+        f"✅ Nearest {service}: "
+        f"{nearest['Name']} "
+        f"({nearest['Distance (m)']} m)"
+    )

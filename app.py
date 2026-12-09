@@ -173,6 +173,8 @@ NEXUS ∞ is an advanced Decision Intelligence Platform.
 
 ✅ Real-Time Risk Assessment
 
+✅ AI Traffic Intelligence
+
 """)
 
 # -----------------------------
@@ -192,14 +194,7 @@ with col_f1:
    # -----------------------------
 # MAIN CONTENT
 # -----------------------------
-    st.markdown("## 🚀 Welcome to NEXUS ∞ ")
-
-st.markdown("""
-### AI Powered Smart City Command Center
-
-NEXUS ∞ is an advanced Decision Intelligence Platform.
-""")
-
+    
 # 👇 અહીં આ બોક્સવાળો કોડ ઉમેરો 👇
 st.markdown("""
 <div style="

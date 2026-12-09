@@ -83,7 +83,7 @@ def set_bg_image(image_path):
         st.warning("⚠️ assets/hero_banner.png ફાઇલ મળી નથી. GitHub માં ફાઇલનું નામ અને ફોલ્ડર ચેક કરો.")
 
 # તમારી GitHub ફાઇલનો પાથ
-set_bg_image("assets/hero_banner.png")
+set_bg_image("background.png")
 
 show_logo()
 

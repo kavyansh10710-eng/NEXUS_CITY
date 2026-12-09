@@ -13,7 +13,7 @@ from assets.cities import cities
 
 st.set_page_config(
     page_title="NEXUS Route Planner",
-    page_icon="🛣️",
+    page_icon="",
     layout="wide"
 )
 
@@ -225,12 +225,19 @@ if st.session_state.route_data is not None:
 
         m = folium.Map(
             location=[
-                center_lat,
-                center_lon
-            ],
-            zoom_start=7,
-            control_scale=True
+            center_lat,
+            center_lon
+        ],
+        zoom_start=7,
+        tiles=None,
+        control_scale=True
         )
+
+        folium.TileLayer(
+            tiles="https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}",
+            attr="Google",
+            name="Google Hybrid"
+        ).add_to(m)
 
         # SOURCE
 

@@ -185,18 +185,19 @@ if st.session_state.emergency_results:
         # =====================
         # MAP
         # =====================
+if len(results) != 0:
 
        m = folium.Map(
-            location=[lat, lon],
-            zoom_start=13,
-            tiles=None,
-            control_scale=True
-        )
+           location=[lat, lon],
+           zoom_start=13,
+           tiles=None,
+           control_scale=True
+       )
 
-        folium.TileLayer(
-            tiles="https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}",
-            attr="Google",
-            name="Google Hybrid"
+       folium.TileLayer(
+           tiles="https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}",
+           attr="Google",
+           name="Google Hybrid"
             ).add_to(m)
 
 

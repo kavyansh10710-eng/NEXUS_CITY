@@ -13,3 +13,8 @@ requests
 Pillow
 pydeck
 fpdf
+streamlit
+requests
+pandas
+folium
+streamlit-folium

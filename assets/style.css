@@ -10,7 +10,7 @@
         rgba(5, 8, 22, 0.80),
         rgba(5, 8, 22, 0.80)
     ),
-    url("app/static/background.png");
+    url("background.png");
 
     background-size: cover;
 

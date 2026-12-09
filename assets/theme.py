@@ -86,8 +86,10 @@ def apply_theme(mode="Both", show_switch=True, show_logo=True):
     theme = THEMES[selected]
 
         try:
-        with open("background.png", "rb") as image_file:
-            bg_image = base64.b64encode(image_file.read()).decode()
+            with open("background.png", "rb") as image_file:
+                bg_image = base64.b64encode(
+                    image_file.read()
+                ).decode()
     except:
         bg_image = ""
         

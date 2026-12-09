@@ -13,7 +13,7 @@ from assets.cities import cities
 
 st.set_page_config(
     page_title="NEXUS Route Planner",
-    page_icon="",
+    page_icon="assets/favicon.png",
     layout="wide"
 )
 

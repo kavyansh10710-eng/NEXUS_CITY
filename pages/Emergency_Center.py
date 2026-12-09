@@ -187,7 +187,7 @@ if st.session_state.emergency_results:
         # =====================
 
        m = folium.Map(
-           location=[lat, lon],
+            location=[lat, lon],
             zoom_start=13,
             tiles=None,
             control_scale=True

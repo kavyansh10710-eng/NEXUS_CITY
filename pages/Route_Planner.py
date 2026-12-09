@@ -91,15 +91,13 @@ dest_lon = dest_row["Longitude"]
 
 if "route_data" not in st.session_state:
     st.session_state.route_data = None
-    
+
 calculate_route = st.button(
     "🚀 Calculate Route",
     use_container_width=True
 )
 
 if calculate_route:
-
-    if calculate_route:
 
     try:
 
@@ -116,16 +114,14 @@ if calculate_route:
             timeout=20
         )
 
-        st.session_state.route_data = (
-            response.json()
-        )
+        st.session_state.route_data = response.json()
 
     except Exception as e:
 
         st.error(
             f"Route calculation failed: {e}"
         )
-    if st.session_state.route_data:
+        if st.session_state.route_data is not None:
 
     data = st.session_state.route_data
 
@@ -148,3 +144,7 @@ if calculate_route:
     )
 
     st.success("✅ Route Loaded Successfully")
+
+    st.write(f"Distance: {distance_km} KM")
+    st.write(f"ETA: {travel_minutes} Minutes")
+    st.write(f"Travel Time: {travel_hours} Hours")

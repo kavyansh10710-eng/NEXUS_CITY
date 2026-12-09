@@ -13,7 +13,7 @@ from assets.cities import cities
 
 st.set_page_config(
     page_title="NEXUS Route Planner",
-    page_icon="",
+    page_icon="🛣️",
     layout="wide"
 )
 
@@ -49,6 +49,13 @@ st.info(
 )
 
 # =========================
+# SESSION STATE
+# =========================
+
+if "route_data" not in st.session_state:
+    st.session_state.route_data = None
+
+# =========================
 # CITY SELECT
 # =========================
 
@@ -68,7 +75,17 @@ with col2:
     )
 
 # =========================
-# GET COORDINATES
+# VALIDATION
+# =========================
+
+if source_city == destination_city:
+    st.warning(
+        "⚠️ Please select different cities."
+    )
+    st.stop()
+
+# =========================
+# COORDINATES
 # =========================
 
 source_row = df[
@@ -89,13 +106,14 @@ dest_lon = dest_row["Longitude"]
 # BUTTON
 # =========================
 
-if "route_data" not in st.session_state:
-    st.session_state.route_data = None
-
 calculate_route = st.button(
     "🚀 Calculate Route",
     use_container_width=True
 )
+
+# =========================
+# API CALL
+# =========================
 
 if calculate_route:
 
@@ -114,16 +132,27 @@ if calculate_route:
             timeout=20
         )
 
-        st.session_state.route_data = response.json()
+        response.raise_for_status()
+
+        st.session_state.route_data = (
+            response.json()
+        )
 
     except Exception as e:
 
         st.error(
             f"Route calculation failed: {e}"
         )
-        if st.session_state.route_data is not None:
 
-            data = st.session_state.route_data
+# =========================
+# DISPLAY ROUTE
+# =========================
+
+if st.session_state.route_data is not None:
+
+    try:
+
+        data = st.session_state.route_data
 
         route = data["routes"][0]
 
@@ -143,8 +172,116 @@ if calculate_route:
             1
         )
 
-        st.success("✅ Route Loaded Successfully")
+        # =====================
+        # METRICS
+        # =====================
 
-        st.write(f"Distance: {distance_km} KM")
-        st.write(f"ETA: {travel_minutes} Minutes")
-        st.write(f"Travel Time: {travel_hours} Hours")
+        c1, c2, c3 = st.columns(3)
+
+        with c1:
+            st.metric(
+                "📏 Distance",
+                f"{distance_km} KM"
+            )
+
+        with c2:
+            st.metric(
+                "⏱ ETA",
+                f"{travel_minutes} Min"
+            )
+
+        with c3:
+            st.metric(
+                "🚗 Travel Time",
+                f"{travel_hours} Hr"
+            )
+
+        # =====================
+        # ROUTE POINTS
+        # =====================
+
+        route_points = []
+
+        for point in route["legs"][0]["points"]:
+
+            route_points.append(
+                [
+                    point["latitude"],
+                    point["longitude"]
+                ]
+            )
+
+        # =====================
+        # MAP
+        # =====================
+
+        center_lat = (
+            source_lat + dest_lat
+        ) / 2
+
+        center_lon = (
+            source_lon + dest_lon
+        ) / 2
+
+        m = folium.Map(
+            location=[
+                center_lat,
+                center_lon
+            ],
+            zoom_start=7,
+            control_scale=True
+        )
+
+        # SOURCE
+
+        folium.Marker(
+            [
+                source_lat,
+                source_lon
+            ],
+            tooltip=f"Source: {source_city}",
+            icon=folium.Icon(
+                color="green",
+                icon="play"
+            )
+        ).add_to(m)
+
+        # DESTINATION
+
+        folium.Marker(
+            [
+                dest_lat,
+                dest_lon
+            ],
+            tooltip=f"Destination: {destination_city}",
+            icon=folium.Icon(
+                color="red",
+                icon="flag"
+            )
+        ).add_to(m)
+
+        # ROUTE LINE
+
+        folium.PolyLine(
+            route_points,
+            color="#00FFFF",
+            weight=6,
+            opacity=0.9
+        ).add_to(m)
+
+        st_folium(
+            m,
+            use_container_width=True,
+            height=700
+        )
+
+        st.success(
+            f"✅ Fastest route calculated from "
+            f"{source_city} → {destination_city}"
+        )
+
+    except Exception as e:
+
+        st.error(
+            f"Map rendering failed: {e}"
+        )

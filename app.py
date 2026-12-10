@@ -1,6 +1,7 @@
 import streamlit as st
 from assets.theme import apply_theme
 from nexus_innovation_center import CITY_COORDS, geocode_city, render_innovation_center
+from assets.chatbot import load_chatbot
 
 from PIL import Image
 
@@ -127,3 +128,4 @@ st.caption(
     "NEXUS CITY AI · DETECT → PREDICT → DECIDE · "
     "Live provider data only; unavailable values are never replaced with random readings."
 )
+load_chatbot()

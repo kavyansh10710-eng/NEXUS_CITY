@@ -4,6 +4,7 @@
 
 import streamlit as st
 from assets.theme import apply_theme
+from assets.chatbot import load_chatbot
 
 # =========================
 # PAGE CONFIG
@@ -277,3 +278,4 @@ st.success(
 st.caption(
     "Powered by NEXUS Smart City Platform"
 )
+load_chatbot()

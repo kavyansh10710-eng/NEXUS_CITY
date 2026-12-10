@@ -43,29 +43,27 @@ section.main > div {
     padding-top: 0rem !important;
 }
 
-/* Sidebar feature navigation styled as separate rounded buttons */
-section[data-testid="stSidebar"] div[role="radiogroup"] {
-    gap: 9px !important;
+/* Sidebar: full-width individual feature buttons (no radio menu) */
+section[data-testid="stSidebar"] [data-testid="stButton"] {
+    width: 100%;
 }
-section[data-testid="stSidebar"] div[role="radiogroup"] > label {
-    background: linear-gradient(100deg, #1677d2, #12a9a4) !important;
-    border: 1px solid rgba(120, 220, 255, 0.35) !important;
-    border-radius: 10px !important;
-    padding: 9px 12px !important;
-    margin: 0 !important;
-    color: #ffffff !important;
-    transition: 0.2s ease;
+section[data-testid="stSidebar"] [data-testid="stButton"] button {
+    width: 100%;
+    min-height: 44px;
+    justify-content: flex-start;
+    text-align: left;
+    border-radius: 8px;
+    padding: 0.55rem 0.8rem;
+    margin: 2px 0;
+    transition: all 0.18s ease;
 }
-section[data-testid="stSidebar"] div[role="radiogroup"] > label:hover {
-    border-color: #7cecff !important;
-    filter: brightness(1.12);
+section[data-testid="stSidebar"] [data-testid="stButton"] button:hover {
+    border-color: #2587d8;
+    transform: translateX(2px);
 }
-section[data-testid="stSidebar"] div[role="radiogroup"] > label p {
-    color: #ffffff !important;
-    font-weight: 600 !important;
-}
-section[data-testid="stSidebar"] div[role="radiogroup"] > label > div:first-child {
-    display: none !important;
+section[data-testid="stSidebar"] [data-testid="stButton"] button p {
+    font-size: 0.98rem;
+    font-weight: 500;
 }
 
 /* Hero Section Compact */
@@ -112,26 +110,51 @@ set_bg_image("background.png")
 show_logo()
 
 # -----------------------------
-# SIDEBAR NAVIGATION — EACH FEATURE IS A SEPARATE PAGE
+# SIDEBAR NAVIGATION — INDIVIDUAL CLICKABLE MENU ITEMS
 # -----------------------------
 st.sidebar.title("🤖 NEXUS ∞")
 st.sidebar.markdown("### City Intelligence")
 st.sidebar.markdown("---")
 
-active_module = st.sidebar.radio(
-    "Choose a feature",
-    [
-        "🏠 Home",
-        "🛰️ City Digital Twin AI",
-        "🚦 Traffic + Weather Intelligence",
-        "🔮 What-If City Simulator",
-        "💡 AI Innovation Studio",
-    ],
-    key="nexus_main_navigation",
-    label_visibility="collapsed",
-)
+NEXUS_PAGES = [
+    "🛰️ City Digital Twin AI",
+    "🚦 Traffic + Weather Intelligence",
+    "🔮 What-If City Simulator",
+    "💡 AI Innovation Studio",
+]
 
-# Keep the four feature dashboards separate from the Home page.
+# Keep the selected page in session state so it stays selected after reruns.
+if "nexus_main_navigation" not in st.session_state:
+    st.session_state["nexus_main_navigation"] = "🏠 Home"
+
+active_module = st.session_state["nexus_main_navigation"]
+
+# Home is a normal full-width sidebar button, matching the feature menu style.
+if st.sidebar.button(
+    "🏠 Home",
+    key="nexus_nav_home",
+    use_container_width=True,
+    type="primary" if active_module == "🏠 Home" else "secondary",
+):
+    st.session_state["nexus_main_navigation"] = "🏠 Home"
+    st.rerun()
+
+st.sidebar.markdown("**NEXUS CITY AI FEATURES**")
+
+# Each feature is its own clickable button — no radio buttons and no tabs.
+for page_index, page_name in enumerate(NEXUS_PAGES):
+    if st.sidebar.button(
+        page_name,
+        key=f"nexus_nav_feature_{page_index}",
+        use_container_width=True,
+        type="primary" if active_module == page_name else "secondary",
+    ):
+        st.session_state["nexus_main_navigation"] = page_name
+        st.rerun()
+
+active_module = st.session_state["nexus_main_navigation"]
+
+# Open only the selected feature as its own dashboard page.
 if active_module != "🏠 Home":
     render_innovation_center(active_module)
     st.stop()

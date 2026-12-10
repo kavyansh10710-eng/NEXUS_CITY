@@ -1,6 +1,7 @@
 import streamlit as st
 import folium
 from streamlit_folium import st_folium
+from assets.chatbot import load_chatbot
 
 # ==========================
 # PAGE CONFIG
@@ -190,3 +191,4 @@ st.info(
     f"Showing real-time traffic flow for {selected_city}. "
     "Road colors are provided directly by TomTom Traffic Services."
 )
+load_chatbot()

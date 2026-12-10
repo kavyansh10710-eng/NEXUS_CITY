@@ -24,9 +24,8 @@ def load_chatbot():
     </script>
     """
 
-    components.html(
-        chatbot_html,
-        height=1,
-        width=1,
-        scrolling=False
-    )
+   components.html(
+    chatbot_html,
+    height=500,
+    scrolling=True
+)

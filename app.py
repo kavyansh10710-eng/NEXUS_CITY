@@ -2,12 +2,16 @@ import streamlit as st
 from assets.theme import apply_theme
 from nexus_innovation_center import CITY_COORDS, geocode_city, render_innovation_center
 
+from PIL import Image
+
+favicon = Image.open("assets/favicon.png")
+
 st.set_page_config(
     page_title="NEXUS CITY AI | Smart City Intelligence",
-    page_icon="🌐",
-    layout="wide",
-    initial_sidebar_state="expanded",
+    page_icon=favicon,
+    layout="wide"
 )
+
 
 # Keep the existing theme engine; add the NEXUS weather-dashboard styling.
 try:

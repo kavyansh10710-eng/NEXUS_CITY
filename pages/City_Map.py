@@ -11,6 +11,7 @@ from folium.features import DivIcon
 from streamlit_folium import st_folium
 from streamlit_autorefresh import st_autorefresh
 from assets.theme import apply_theme
+from assets.chatbot import load_chatbot
 
 # =========================
 # PAGE CONFIG
@@ -393,3 +394,4 @@ st_folium(
 st.success(
     f"✅ Monitoring {len(df)} Major Indian Cities"
 )
+load_chatbot()

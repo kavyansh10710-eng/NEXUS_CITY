@@ -4,6 +4,7 @@ from reportlab.pdfgen import canvas
 from io import BytesIO
 from datetime import datetime
 from assets.theme import apply_theme
+from assets.chatbot import load_chatbot
 
 apply_theme()
 
@@ -199,3 +200,4 @@ if st.button("📄 Generate PDF Report"):
         file_name=f"{city}_NEXUS_Report.pdf",
         mime="application/pdf"
     )
+load_chatbot()

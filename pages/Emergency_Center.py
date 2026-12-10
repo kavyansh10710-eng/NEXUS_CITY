@@ -7,6 +7,7 @@ from streamlit_folium import st_folium
 from PIL import Image
 from assets.theme import apply_theme
 from assets.cities import cities
+from assets.chatbot import load_chatbot
 
 # =========================
 # PAGE CONFIG
@@ -292,3 +293,4 @@ if st.session_state.emergency_results:
         f"{nearest['Name']} "
         f"({nearest['Distance (m)']} m)"
     )
+load_chatbot()

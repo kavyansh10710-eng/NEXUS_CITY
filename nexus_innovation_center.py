@@ -162,24 +162,188 @@ def _get_city_data(city: str):
             errors.append(f"{label}: {str(exc)[:180]}")
     return lat, lon, weather, air, traffic, errors
 
+@st.cache_data(ttl=86400, show_spinner=False)
+def fetch_osm_city_boundary(city: str) -> dict:
+    """Fetch a named city's available administrative boundary from OSM/Nominatim."""
+    url = "https://nominatim.openstreetmap.org/search"
+    params = {
+        "city": city,
+        "state": "Gujarat" if city in ("Surat", "Ahmedabad", "Vadodara", "Rajkot", "Navsari") else "",
+        "country": "India",
+        "format": "jsonv2",
+        "polygon_geojson": 1,
+        "limit": 1,
+        "addressdetails": 1,
+    }
+    response = requests.get(
+        url,
+        params=params,
+        headers={"User-Agent": "NEXUS-CITY-AI/1.0 (educational city mapping project)"},
+        timeout=20,
+    )
+    response.raise_for_status()
+    results = response.json()
+    if not results:
+        raise ValueError(f"No OpenStreetMap boundary result found for {city}.")
+    item = results[0]
+    geometry = item.get("geojson")
+    if not geometry or geometry.get("type") not in ("Polygon", "MultiPolygon"):
+        raise ValueError("OpenStreetMap returned a place result but no polygon boundary.")
+    return {
+        "geojson": geometry,
+        "display_name": item.get("display_name", city),
+        "bbox": [float(v) for v in item.get("boundingbox", [])],
+        "osm_type": item.get("osm_type"),
+        "osm_id": item.get("osm_id"),
+        "source": "OpenStreetMap Nominatim",
+    }
+
+
+@st.cache_data(ttl=86400, show_spinner=False)
+def fetch_osm_city_features(south: float, north: float, west: float, east: float) -> dict:
+    """Fetch mapped major roads and waterways within the city's OSM bounding box."""
+    query = f"""[out:json][timeout:35];
+(
+  way[highway~\"^(motorway|trunk|primary|secondary|tertiary)$\"]({south},{west},{north},{east});
+  way[waterway~\"^(river|canal|stream)$\"]({south},{west},{north},{east});
+);
+out geom;"""
+    endpoints = [
+        "https://overpass-api.de/api/interpreter",
+        "https://overpass.kumi.systems/api/interpreter",
+    ]
+    last_error = None
+    for endpoint in endpoints:
+        try:
+            response = requests.post(endpoint, data={"data": query}, timeout=50,
+                                     headers={"User-Agent": "NEXUS-CITY-AI/1.0"})
+            response.raise_for_status()
+            payload = response.json()
+            roads, waterways = [], []
+            for element in payload.get("elements", []):
+                points = element.get("geometry", [])
+                if len(points) < 2:
+                    continue
+                coordinates = [[point["lon"], point["lat"]] for point in points]
+                tags = element.get("tags", {})
+                feature = {
+                    "type": "Feature",
+                    "properties": {
+                        "name": tags.get("name", "Unnamed feature"),
+                        "kind": tags.get("highway", tags.get("waterway", "mapped feature")),
+                        "osm_id": element.get("id"),
+                    },
+                    "geometry": {"type": "LineString", "coordinates": coordinates},
+                }
+                if tags.get("highway"):
+                    roads.append(feature)
+                elif tags.get("waterway"):
+                    waterways.append(feature)
+            return {"roads": roads, "waterways": waterways,
+                    "source": "OpenStreetMap contributors", "endpoint": endpoint}
+        except Exception as exc:
+            last_error = exc
+    raise RuntimeError(f"OpenStreetMap road/waterway data unavailable: {str(last_error)[:220]}")
+
+
 def _render_map(city: str, lat: float, lon: float, weather: dict, air: dict, traffic: dict):
-    m = folium.Map(location=[lat, lon], zoom_start=12, control_scale=True)
+    """Render real OSM city boundary/feature layers with honest fallbacks."""
+    m = folium.Map(
+        location=[lat, lon], zoom_start=11, control_scale=True,
+        tiles=None, prefer_canvas=True,
+    )
+    folium.TileLayer(
+        "CartoDB dark_matter", name="Dark premium basemap", control=True,
+        show=True, attr="© OpenStreetMap contributors © CARTO",
+    ).add_to(m)
+    folium.TileLayer(
+        "OpenStreetMap", name="Street map", control=True, show=False,
+    ).add_to(m)
+
+    boundary_ok = False
+    roads_count = waterways_count = 0
+    data_errors = []
+    try:
+        boundary = fetch_osm_city_boundary(city)
+        folium.GeoJson(
+            boundary["geojson"],
+            name=f"{city} administrative boundary",
+            style_function=lambda _feature: {
+                "color": "#35C8FF", "weight": 3, "fillColor": "#168BCE",
+                "fillOpacity": 0.10, "opacity": 0.95,
+            },
+            tooltip=folium.Tooltip(f"{city} · OpenStreetMap boundary"),
+        ).add_to(m)
+        boundary_ok = True
+        # Use the returned boundary bbox (Nominatim order: south, north, west, east).
+        if len(boundary.get("bbox", [])) == 4:
+            south, north, west, east = boundary["bbox"]
+        else:
+            south, west = lat - 0.12, lon - 0.12
+            north, east = lat + 0.12, lon + 0.12
+        # Guard against unusually large administrative areas and huge Overpass requests.
+        if (north - south) > 0.8 or (east - west) > 0.8:
+            south, north = max(south, lat - 0.18), min(north, lat + 0.18)
+            west, east = max(west, lon - 0.18), min(east, lon + 0.18)
+        features = fetch_osm_city_features(south, north, west, east)
+        if features["roads"]:
+            roads_count = len(features["roads"])
+            folium.GeoJson(
+                {"type": "FeatureCollection", "features": features["roads"]},
+                name="Major road network",
+                style_function=lambda _feature: {"color": "#FFB454", "weight": 2.2, "opacity": 0.85},
+                tooltip=folium.GeoJsonTooltip(fields=["name", "kind"], aliases=["Road", "Class"]),
+            ).add_to(m)
+        if features["waterways"]:
+            waterways_count = len(features["waterways"])
+            folium.GeoJson(
+                {"type": "FeatureCollection", "features": features["waterways"]},
+                name="Mapped rivers and waterways",
+                style_function=lambda _feature: {"color": "#32BFFF", "weight": 3, "opacity": 0.9},
+                tooltip=folium.GeoJsonTooltip(fields=["name", "kind"], aliases=["Waterway", "Type"]),
+            ).add_to(m)
+    except Exception as exc:
+        data_errors.append(str(exc))
+
     folium.Marker(
         [lat, lon],
-        tooltip=f"{city} selected city reference point",
-        popup=f"{city}<br>Reference point only — not a complete city GIS model",
-        icon=folium.Icon(color="blue", icon="info-sign")
+        tooltip=f"{city} city reference coordinate",
+        popup=(f"<b>{city}</b><br>Reference coordinate: {lat:.5f}, {lon:.5f}<br>"
+               "Weather and air-quality values are API grid-point estimates, not readings from a physical sensor."),
+        icon=folium.Icon(color="blue", icon="info-sign"),
     ).add_to(m)
+
     if traffic.get("available"):
-        speed = traffic.get("current_speed_kmh")
-        free = traffic.get("free_flow_speed_kmh")
         folium.CircleMarker(
-            [lat, lon], radius=12, color="#f97316", fill=True,
-            fill_opacity=0.35,
-            tooltip=f"TomTom flow point | speed {speed} km/h | free-flow {free} km/h"
+            [lat, lon], radius=9, color="#FF6B35", fill=True,
+            fill_color="#FF6B35", fill_opacity=0.65,
+            tooltip=(f"TomTom traffic query point · current speed: "
+                     f"{traffic.get('current_speed_kmh')} km/h"),
         ).add_to(m)
-    st_folium(m, use_container_width=True, height=420, key=f"nexus_twin_{city}")
-    st.caption("Map shows the selected city reference coordinate and available point data. Add verified city boundary/road GeoJSON to build a full-area Digital Twin.")
+
+    folium.LayerControl(collapsed=False, position="topright").add_to(m)
+    if boundary_ok:
+        m.fit_bounds(m.get_bounds())
+    else:
+        m.location = [lat, lon]
+        m.zoom_start = 11
+
+    st_folium(m, use_container_width=True, height=540, key=f"nexus_twin_{city}")
+
+    status_cols = st.columns(3)
+    status_cols[0].metric("City boundary", "Loaded" if boundary_ok else "Unavailable")
+    status_cols[1].metric("Major road features", f"{roads_count:,}")
+    status_cols[2].metric("Waterway features", f"{waterways_count:,}")
+    st.caption(
+        "Map layers: OpenStreetMap administrative boundary, mapped major roads and waterways. "
+        "Basemap © OpenStreetMap contributors / CARTO. Feature coverage and completeness vary."
+    )
+    if data_errors:
+        with st.expander("Map data limitations / source errors", expanded=not boundary_ok):
+            for error in data_errors:
+                st.warning(error)
+    if not boundary_ok:
+        st.info("Showing the city reference coordinate only because the city boundary service did not return usable geometry. Try Refresh live data later.")
 
 def _city_context(city, weather, air, traffic, extra=""):
     return {
@@ -193,7 +357,7 @@ def _city_context(city, weather, air, traffic, extra=""):
 
 def render_digital_twin(city, lat, lon, weather, air, traffic):
     st.subheader("🛰️ City Digital Twin")
-    st.write("A live, map-based snapshot of city conditions. The current build uses a city reference point; a complete twin needs verified ward boundaries, road GeoJSON and more sensor locations.")
+    st.write("Interactive city map using available OpenStreetMap boundary, major-road and waterway data, alongside live weather and air-quality API context. Layer coverage depends on mapped source data.")
     _render_map(city, lat, lon, weather, air, traffic)
     c1, c2, c3 = st.columns(3)
     c1.metric("Temperature", f"{weather.get('temperature_c')} °C" if weather.get("temperature_c") is not None else "Unavailable")

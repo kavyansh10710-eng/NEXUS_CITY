@@ -1,5 +1,6 @@
 import streamlit as st
-
+import streamlit as st
+from assets.chatbot import load_chatbot
 
 def apply_theme():
     """
@@ -253,3 +254,4 @@ def apply_theme():
         """,
         unsafe_allow_html=True,
     )
+    load_chatbot()

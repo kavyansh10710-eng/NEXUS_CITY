@@ -4,6 +4,7 @@ import plotly.express as px
 import requests
 from datetime import datetime
 from streamlit_autorefresh import st_autorefresh
+from assets.chatbot import load_chatbot
 from assets.theme import apply_theme
 
 # ======================
@@ -240,3 +241,4 @@ with st.expander("📄 View Full Live Data"):
         df,
         use_container_width=True
     )
+load_chatbot()

@@ -2,6 +2,8 @@ import streamlit as st
 import pandas as pd
 import requests
 from assets.theme import apply_theme
+from assets.chatbot import load_chatbot
+
 import plotly.express as px
 
 apply_theme()
@@ -213,3 +215,4 @@ if st.button("Generate Prediction"):
         df,
         use_container_width=True
     )
+load_chatbot()

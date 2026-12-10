@@ -5,6 +5,7 @@ from fpdf import FPDF
 from datetime import datetime
 from assets.theme import apply_theme
 from assets.cities import cities
+from assets.chatbot import load_chatbot
 
 st.title("📑 AI Report Generator")
 apply_theme()
@@ -209,3 +210,4 @@ if st.button("Generate Report"):
         )
     else:
         st.error(f"ડેટા મળ્યો નથી. કારણ: {error_msg}")
+load_chatbot()

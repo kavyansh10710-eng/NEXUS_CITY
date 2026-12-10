@@ -1,6 +1,7 @@
 import streamlit as st
 import plotly.graph_objects as go
 from assets.theme import apply_theme
+from assets.chatbot import load_chatbot
 
 apply_theme()
 
@@ -81,3 +82,4 @@ else:
     * **Mandatory Protection:** Wear a certified **N95 or N99 mask** if you must go out.
     * **Medical Attention:** Consult a doctor immediately if you experience coughing, throat irritation, or shortness of breath.
     """)
+load_chatbot()

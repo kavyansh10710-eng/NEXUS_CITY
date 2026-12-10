@@ -350,27 +350,96 @@ or field partnerships. Do not pretend to deploy actions into real city infrastru
                     st.error(str(exc))
 
 
-def render_innovation_center(active_view="City Digital Twin AI"):
-    st.title("🌐 NEXUS CITY AI — Innovation Intelligence")
-    st.caption("Live city signals → connected analysis → innovative solution proposals → scenario exploration")
-    city = st.selectbox("Select city", list(CITY_COORDS.keys()), index=0, key="nexus_innovation_city")
+def render_innovation_center():
+    """Render all innovation capabilities inside one unified dashboard."""
+    st.title("🌐 NEXUS CITY INTELLIGENCE AI")
+    st.caption(
+        "One connected workspace: live city signals → analysis → scenario exploration "
+        "→ AI-generated solution blueprints."
+    )
+
+    city = st.selectbox(
+        "Select city",
+        list(CITY_COORDS.keys()),
+        index=0,
+        key="nexus_innovation_city"
+    )
     lat, lon = CITY_COORDS[city]
-    if st.button("↻ Refresh live city data", key="nexus_refresh_live"):
-        st.cache_data.clear()
+
+    refresh_col, status_col = st.columns([1, 3])
+    with refresh_col:
+        if st.button("↻ Refresh live data", key="nexus_refresh_live", type="primary"):
+            st.cache_data.clear()
+            st.rerun()
+
     with st.spinner(f"Fetching available live data for {city}..."):
         lat, lon, weather, air, traffic, errors = _get_city_data(city)
-    st.caption(f"Reference coordinates: {lat:.4f}, {lon:.4f} • Checked: {datetime.now().astimezone().strftime('%d %b %Y, %I:%M %p %Z')}")
-    if errors:
-        for error in errors:
-            st.warning(error)
-    if not _secret("GROQ_API_KEY"):
-        st.warning("Groq AI is not configured yet. Add GROQ_API_KEY in Streamlit Cloud → App → Settings → Secrets.")
 
-    if active_view == "City Digital Twin AI":
+    checked_at = datetime.now().astimezone().strftime("%d %b %Y, %I:%M %p %Z")
+    with status_col:
+        st.caption(
+            f"Reference coordinates: {lat:.4f}, {lon:.4f} · "
+            f"Dashboard checked: {checked_at}"
+        )
+
+    # Clear source status so unavailable services are never represented as live.
+    source_cols = st.columns(3)
+    source_cols[0].metric(
+        "Weather source",
+        "Live" if weather else "Unavailable",
+        help="Open-Meteo forecast/current conditions. Cached for up to 5 minutes."
+    )
+    source_cols[1].metric(
+        "Air quality source",
+        "Live" if air else "Unavailable",
+        help="Open-Meteo Air Quality API. Cached for up to 5 minutes."
+    )
+    source_cols[2].metric(
+        "Traffic source",
+        "Live" if traffic.get("available") else "Unavailable",
+        help="TomTom Traffic Flow point data. Requires TOMTOM_API_KEY and coverage."
+    )
+
+    if errors:
+        with st.expander("Data source warnings", expanded=True):
+            for error in errors:
+                st.warning(error)
+
+    if not _secret("GROQ_API_KEY"):
+        st.warning(
+            "Groq AI is not configured. Add GROQ_API_KEY in Streamlit Cloud → "
+            "App settings → Secrets to enable AI analysis and solution generation."
+        )
+
+    st.markdown("---")
+    st.subheader("Connected City Intelligence Workspace")
+    st.caption(
+        "All four capabilities are inside this single dashboard. "
+        "The tabs share the same selected city and fetched data."
+    )
+
+    twin_tab, traffic_tab, simulator_tab, studio_tab = st.tabs([
+        "🛰️ City Digital Twin",
+        "🚦 Traffic + Weather",
+        "🔮 What-If Simulator",
+        "💡 AI Innovation Studio",
+    ])
+
+    with twin_tab:
         render_digital_twin(city, lat, lon, weather, air, traffic)
-    elif active_view == "Traffic + Weather Intelligence":
+
+    with traffic_tab:
         render_traffic_weather(city, weather, traffic)
-    elif active_view == "What-If City Simulator":
+
+    with simulator_tab:
         render_what_if(city, weather, traffic)
-    elif active_view == "AI Innovation & Solution Studio":
+
+    with studio_tab:
         render_solution_studio(city, weather, air, traffic)
+
+    st.markdown("---")
+    st.caption(
+        "Data note: live API observations are shown only when the source returns data. "
+        "AI-generated explanations are suggestions, not official city alerts. "
+        "Scenario analysis is exploratory unless validated against city-specific historical data."
+    )

@@ -10,7 +10,7 @@ from assets.chatbot import load_chatbot
 
 st.set_page_config(
     page_title="Traffic Overview",
-    page_icon="🚦",
+    page_icon="assets/favicon.png",
     layout="wide"
 )
 apply_theme()

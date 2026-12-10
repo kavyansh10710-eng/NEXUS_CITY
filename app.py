@@ -12,6 +12,36 @@ st.set_page_config(
     layout="wide"
 )
 
+import streamlit as st
+import streamlit.components.v1 as components
+
+with st.sidebar:
+    st.markdown("### 🤖 NEXUS AI Assistant")
+
+    chatbot_html = """
+    <div id="edge-chat" style="height:600px;width:100%;"></div>
+
+    <link rel="stylesheet"
+    href="https://vdk-viber-runtime-prod.bot.botpress.host/edge/webchat.css"/>
+
+    <script src="https://vdk-viber-runtime-prod.bot.botpress.host/edge/webchat.js"></script>
+
+    <script>
+    fetch("https://vdk-viber-runtime-prod.bot.botpress.host/edge/bots/01e52410-60be-4e5d-8b93-a530339fedc8/config")
+      .then((res) => res.json())
+      .then(({ webchat }) =>
+        VdkEdgeWebchat.mount({
+          ...webchat,
+          mode: "embed",
+          target: document.getElementById("edge-chat"),
+          baseUrl: "https://vdk-viber-runtime-prod.bot.botpress.host",
+          botId: "01e52410-60be-4e5d-8b93-a530339fedc8"
+        })
+      );
+    </script>
+    """
+
+    components.html(chatbot_html, height=650, scrolling=False)
 
 # Keep the existing theme engine; add the NEXUS weather-dashboard styling.
 try:
@@ -41,10 +71,13 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 # -------------------- SINGLE SIDEBAR --------------------
-st.sidebar.markdown("# 🌐 NEXUS ∞")
-st.sidebar.caption("CITY INTELLIGENCE PLATFORM")
-st.sidebar.markdown("---")
 
+with st.sidebar:
+    st.success("🤖 NEXUS AI Assistant")
+    st.link_button(
+        "Open Chat",
+        "https://vdk-viber-runtime-prod.bot.botpress.host"
+    )
 pages = [
     "🌤️ Live Weather Dashboard",
     "🛰️ City Digital Twin AI",

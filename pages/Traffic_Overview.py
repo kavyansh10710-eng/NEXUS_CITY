@@ -29,23 +29,56 @@ TOMTOM_API_KEY = st.secrets["TOMTOM_API_KEY"]
 # CITY LIST
 # ==========================
 
-cities = {
-    "Ahmedabad": [23.0225, 72.5714],
-    "Surat": [21.1702, 72.8311],
-    "Vadodara": [22.3072, 73.1812],
-    "Rajkot": [22.3039, 70.8022],
-    "Navsari": [20.9467, 72.9520],
-    "Mumbai": [19.0760, 72.8777],
-    "Delhi": [28.6139, 77.2090]
-}
+cities = [
+    ["Ahmedabad", 23.0225, 72.5714],
+    ["Surat", 21.1702, 72.8311],
+    ["Vadodara", 22.3072, 73.1812],
+    ["Rajkot", 22.3039, 70.8022],
+    ["Mumbai", 19.0760, 72.8777],
+    ["Pune", 18.5204, 73.8567],
+    ["Nagpur", 21.1458, 79.0882],
+    ["Delhi", 28.6139, 77.2090],
+    ["Noida", 28.5355, 77.3910],
+    ["Gurugram", 28.4595, 77.0266],
+    ["Bengaluru", 12.9716, 77.5946],
+    ["Chennai", 13.0827, 80.2707],
+    ["Hyderabad", 17.3850, 78.4867],
+    ["Kolkata", 22.5726, 88.3639],
+    ["Jaipur", 26.9124, 75.7873],
+    ["Lucknow", 26.8467, 80.9462],
+    ["Indore", 22.7196, 75.8577],
+    ["Bhopal", 23.2599, 77.4126],
+    ["Patna", 25.5941, 85.1376],
+    ["Navsari",20.9467,72.9520],
+    ["Valsad",20.5992,72.9342],
+    ["Vapi",20.3893,72.9106],
+    ["Bhavnagar",21.7645,72.1519],
+    ["Jamnagar",22.4707,70.0577],
+    ["Junagadh",21.5222,70.4579],
+    ["Anand",22.5645,72.9289],
+    ["Gandhinagar",23.2156,72.6369],
+    ["Mehsana",23.5880,72.3693],
+    ["Bhuj",23.2420,69.6669],
+    ["Kochi", 9.9312, 76.2673],
+    ["Srinagar", 34.0837, 74.7973],
+    ["Guwahati", 26.1445, 91.7362]
+]
+
+
+city_names = [city[0] for city in cities]
 
 selected_city = st.selectbox(
     "🏙️ Select City",
-    list(cities.keys())
+    city_names
 )
 
-lat, lon = cities[selected_city]
+selected_data = next(
+    city for city in cities
+    if city[0] == selected_city
+)
 
+lat = selected_data[1]
+lon = selected_data[2]
 # ==========================
 # MAP TYPE
 # ==========================

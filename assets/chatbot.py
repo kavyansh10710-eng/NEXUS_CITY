@@ -1,6 +1,5 @@
-# assets/chatbot.py
-
 import streamlit.components.v1 as components
+
 
 def load_chatbot():
 
@@ -24,8 +23,8 @@ def load_chatbot():
     </script>
     """
 
-   components.html(
-    chatbot_html,
-    height=500,
-    scrolling=True
-)
+    components.html(
+        chatbot_html,
+        height=500,
+        scrolling=False
+    )

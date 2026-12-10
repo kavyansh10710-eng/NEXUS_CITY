@@ -1,356 +1,125 @@
 import streamlit as st
-import requests
-import base64
-from logo import show_logo
 from assets.theme import apply_theme
-from nexus_innovation_center import render_innovation_center
+from nexus_innovation_center import CITY_COORDS, geocode_city, render_innovation_center
 
-# -----------------------------
-# PAGE CONFIG
-# -----------------------------
 st.set_page_config(
-    page_title="NEXUS ∞ AI Future Simulator",
-    page_icon="assets/favicon.png",
-    layout="wide"
+    page_title="NEXUS CITY AI | Smart City Intelligence",
+    page_icon="🌐",
+    layout="wide",
+    initial_sidebar_state="expanded",
 )
 
-# -----------------------------
-# LOAD CSS
-# -----------------------------
-def load_css():
-    try:
-        with open("assets/style.css", "r", encoding="utf-8") as f:
-            st.markdown(
-                f"<style>{f.read()}</style>",
-                unsafe_allow_html=True
-            )
-    except:
-        pass
+# Keep the existing theme engine; add the NEXUS weather-dashboard styling.
+try:
+    apply_theme()
+except Exception:
+    pass
 
-load_css()
 st.markdown("""
 <style>
-
-/* Top white space દૂર કરો */
-.block-container {
-    padding-top: 0.5rem !important;
-    padding-bottom: 1rem !important;
-    max-width: 95% !important;
+.block-container {max-width: 1440px; padding-top: 1rem; padding-bottom: 2rem;}
+[data-testid="stSidebar"] {border-right: 1px solid rgba(56,189,248,.22);}
+.nexus-hero {
+    background: linear-gradient(120deg, rgba(4,20,49,.96), rgba(8,47,83,.82));
+    border: 1px solid rgba(56,189,248,.28); border-radius: 20px;
+    padding: 24px 28px; margin: 8px 0 20px;
 }
-
-/* Scroll ઓછો કરવા */
-section.main > div {
-    padding-top: 0rem !important;
+.nexus-kicker {color:#67e8f9; font-size:12px; letter-spacing:2px; font-weight:700;}
+.nexus-heading {color:#eff8ff; font-size:clamp(27px,4vw,42px); font-weight:800; margin:5px 0;}
+.nexus-subheading {color:#b9d8ee; font-size:14px;}
+.nexus-temperature {font-size:clamp(58px,8vw,90px); line-height:1.05; font-weight:750; color:#eaf7ff;}
+[data-testid="stMetric"] {
+    background:rgba(5,24,49,.72); border:1px solid rgba(56,189,248,.18);
+    border-radius:15px; padding:13px 15px;
 }
-
-/* Sidebar: full-width individual feature buttons (no radio menu) */
-section[data-testid="stSidebar"] [data-testid="stButton"] {
-    width: 100%;
-}
-section[data-testid="stSidebar"] [data-testid="stButton"] button {
-    width: 100%;
-    min-height: 44px;
-    justify-content: flex-start;
-    text-align: left;
-    border-radius: 8px;
-    padding: 0.55rem 0.8rem;
-    margin: 2px 0;
-    transition: all 0.18s ease;
-}
-section[data-testid="stSidebar"] [data-testid="stButton"] button:hover {
-    border-color: #2587d8;
-    transform: translateX(2px);
-}
-section[data-testid="stSidebar"] [data-testid="stButton"] button p {
-    font-size: 0.98rem;
-    font-weight: 500;
-}
-
-/* Hero Section Compact */
-.hero-title {
-    margin-top: 0px !important;
-    margin-bottom: 5px !important;
-    padding-top: 5px !important;
-}
-
+.stButton button {border-radius:11px; font-weight:600;}
 </style>
 """, unsafe_allow_html=True)
-# -----------------------------
-# LOGO & Theme
-# -----------------------------
-apply_theme()
 
-# -----------------------------
-# SET BACKGROUND IMAGE (GitHub File: assets/hero_banner.png)
-# -----------------------------
-def set_bg_image(image_path):
-    try:
-        with open(image_path, "rb") as img_file:
-            encoded = base64.b64encode(img_file.read()).decode()
-        st.markdown(
-            f"""
-            <style>
-            .stApp {{
-                background-image: linear-gradient(rgba(10, 15, 30, 0.80), rgba(10, 15, 30, 0.80)), url("data:image/png;base64,{encoded}") !important;
-                background-size: cover !important;
-                background-position: center !important;
-                background-repeat: no-repeat !important;
-                background-attachment: fixed !important;
-            }}
-            </style>
-            """,
-            unsafe_allow_html=True
-        )
-    except FileNotFoundError:
-        st.warning("⚠️ assets/hero_banner.png ફાઇલ મળી નથી. GitHub માં ફાઇલનું નામ અને ફોલ્ડર ચેક કરો.")
-
-# તમારી GitHub ફાઇલનો પાથ
-set_bg_image("background.png")
-
-show_logo()
-
-# -----------------------------
-# SIDEBAR NAVIGATION — INDIVIDUAL CLICKABLE MENU ITEMS
-# -----------------------------
-st.sidebar.title("🤖 NEXUS ∞")
-st.sidebar.markdown("### City Intelligence")
+# -------------------- SINGLE SIDEBAR --------------------
+st.sidebar.markdown("# 🌐 NEXUS ∞")
+st.sidebar.caption("CITY INTELLIGENCE PLATFORM")
 st.sidebar.markdown("---")
 
-NEXUS_PAGES = [
+pages = [
+    "🌤️ Live Weather Dashboard",
     "🛰️ City Digital Twin AI",
     "🚦 Traffic + Weather Intelligence",
     "🔮 What-If City Simulator",
     "💡 AI Innovation Studio",
 ]
 
-# Keep the selected page in session state so it stays selected after reruns.
-if "nexus_main_navigation" not in st.session_state:
-    st.session_state["nexus_main_navigation"] = "🏠 Home"
+active_page = st.sidebar.radio(
+    "NEXUS NAVIGATION",
+    pages,
+    key="nexus_single_navigation",
+    label_visibility="collapsed",
+)
 
-active_module = st.session_state["nexus_main_navigation"]
-
-# Home is a normal full-width sidebar button, matching the feature menu style.
-if st.sidebar.button(
-    "🏠 Home",
-    key="nexus_nav_home",
-    use_container_width=True,
-    type="primary" if active_module == "🏠 Home" else "secondary",
-):
-    st.session_state["nexus_main_navigation"] = "🏠 Home"
-    st.rerun()
-
-st.sidebar.markdown("**NEXUS CITY AI FEATURES**")
-
-# Each feature is its own clickable button — no radio buttons and no tabs.
-for page_index, page_name in enumerate(NEXUS_PAGES):
-    if st.sidebar.button(
-        page_name,
-        key=f"nexus_nav_feature_{page_index}",
-        use_container_width=True,
-        type="primary" if active_module == page_name else "secondary",
-    ):
-        st.session_state["nexus_main_navigation"] = page_name
-        st.rerun()
-
-active_module = st.session_state["nexus_main_navigation"]
-
-# Open only the selected feature as its own dashboard page.
-if active_module != "🏠 Home":
-    render_innovation_center(active_module)
-    st.stop()
-
-# -----------------------------
-# HOME SIDEBAR STATUS
-# -----------------------------
 st.sidebar.markdown("---")
+st.sidebar.caption("LIVE DATA PROVIDERS")
+st.sidebar.caption("🌦️ Open-Meteo Weather + Forecast")
+st.sidebar.caption("🍃 Open-Meteo Air Quality")
+st.sidebar.caption("📍 Open-Meteo Geocoding")
+st.sidebar.caption("🚦 TomTom Traffic — optional API key")
+st.sidebar.caption("🤖 Groq AI — optional API key")
+st.sidebar.markdown("---")
+st.sidebar.caption("DETECT → PREDICT → DECIDE")
 
-st.sidebar.success("🟢 AI Core Online")
+# -------------------- SHARED CITY PICKER --------------------
+city_options = list(CITY_COORDS.keys())
+if "nexus_active_city" not in st.session_state:
+    st.session_state.nexus_active_city = "Surat"
+    st.session_state.nexus_active_coords = CITY_COORDS["Surat"]
 
-st.sidebar.metric(
-    "AI Confidence",
-    "98%"
+selected_popular = st.sidebar.selectbox(
+    "OR SELECT A CITY",
+    city_options,
+    index=city_options.index("Surat"),
+    key="nexus_popular_city",
+)
+if selected_popular != st.session_state.get("nexus_last_popular_city", "Surat"):
+    st.session_state.nexus_active_city = selected_popular
+    st.session_state.nexus_active_coords = CITY_COORDS[selected_popular]
+    st.session_state.nexus_last_popular_city = selected_popular
+
+with st.sidebar.form("nexus_city_search", clear_on_submit=False):
+    query = st.text_input("SEARCH ANY CITY", placeholder="e.g. Chikhli, Gujarat")
+    submitted = st.form_submit_button("Find city", use_container_width=True)
+if submitted:
+    if not query.strip():
+        st.sidebar.warning("Enter a city name.")
+    else:
+        try:
+            with st.spinner("Searching city..."):
+                place = geocode_city(query.strip())
+            st.session_state.nexus_active_city = place["display_name"]
+            st.session_state.nexus_active_coords = (place["latitude"], place["longitude"])
+            st.rerun()
+        except Exception as exc:
+            st.sidebar.error(f"City search failed: {exc}")
+
+city = st.session_state.nexus_active_city
+coords = st.session_state.nexus_active_coords
+st.sidebar.info(f"📍 Active location: {city}")
+
+# -------------------- REFRESH + PAGE --------------------
+top_left, top_right = st.columns([1, 4])
+with top_left:
+    if st.button("↻ Refresh live data", type="primary", use_container_width=True):
+        st.cache_data.clear()
+        st.rerun()
+with top_right:
+    st.caption("Live readings are shown only when returned by the named data provider.")
+
+render_innovation_center(
+    active_page=active_page,
+    selected_city=city,
+    selected_coords=coords,
 )
 
-st.sidebar.metric(
-    "Prediction Accuracy",
-    "94%"
+st.markdown("---")
+st.caption(
+    "NEXUS CITY AI · DETECT → PREDICT → DECIDE · "
+    "Live provider data only; unavailable values are never replaced with random readings."
 )
-
-
-
-# -----------------------------
-# HERO SECTION (New Title + Neon Gradient)
-# -----------------------------
-st.markdown("""
-<div class="hero-title" style="text-align:center; padding:5px 5px;">
-    <h1 style="
-        font-size: 48px;
-        font-weight: 800;
-        background: linear-gradient(90deg, #00F2FE 0%, #4FACFE 45%, #C084FC 100%);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        text-shadow: 0px 0px 25px rgba(0, 242, 254, 0.35);
-        margin-bottom: 8px;
-        letter-spacing: 1.5px;
-    ">
-        SMART CITY COMMAND CENTER
-    </h1>
-    <p style="
-        font-size: 20px;
-        font-weight: 500;
-        color: #E0F2FE;
-        letter-spacing: 3px;
-        text-shadow: 0px 0px 10px rgba(0, 229, 255, 0.6);
-    ">
-        DETECT → PREDICT → DECIDE
-    </p>
-</div>
-""", unsafe_allow_html=True)
-
-
-col1, col2, col3 = st.columns(3)
-
-with col1:
-    st.metric("🌊 Flood Prediction", "ACTIVE")
-
-with col2:
-    st.metric("🤖 AI Engine", "ONLINE")
-
-with col3:
-    st.metric("🛰️ Smart Sensors", "128")
-
-
-    
-# -----------------------------
-# MAIN CONTENT
-# -----------------------------
-
-st.markdown("## 🚀 Welcome to NEXUS ∞ ")
-
-st.markdown("""
-### AI Powered Smart City Command Center
-
-NEXUS ∞ is an advanced Decision Intelligence Platform.
-
-✅ Flood Prediction
-
-✅ Air Quality Monitoring
-
-✅ Weather Intelligence
-
-✅ Future Scenario Simulation
-
-✅ Real-Time Risk Assessment
-
-✅ AI Traffic Intelligence
-
-""")
-
-# -----------------------------
-# MAIN CONTENT (About Platform)
-# -----------------------------
-st.markdown("## 🚀 About NEXUS ∞")
-
-st.info("""
-**NEXUS ∞** is an advanced **AI-Powered Smart City Command Center** and Decision Intelligence Platform. It continuously monitors urban environments, weather patterns, and pollution levels to predict future risks and empower smarter, timely decisions.
-""")
-
-st.markdown("### 🌟 Key Platform Features")
-
-col_f1, col_f2 = st.columns(2)
-
-with col_f1:
-   # -----------------------------
-# MAIN CONTENT
-# -----------------------------
-    
-
-    st.markdown("""
-    <div style="
-        background: rgba(15, 23, 42, 0.75);
-        border: 1px solid rgba(0, 242, 254, 0.4);
-        border-radius: 15px;
-        padding: 25px 30px;
-        box-shadow: 0 0 25px rgba(0, 242, 254, 0.15);
-        backdrop-filter: blur(10px);
-        margin: 20px 0;
-    ">
-        <h3 style="color: #00F2FE; margin-top: 0; margin-bottom: 15px;">🌟 Key Platform Features</h3>
-        <ul style="list-style-type: none; padding-left: 0; color: #E0F2FE; font-size: 16px; line-height: 2;">
-            <li>🌊 <b>Flood Prediction:</b> Analyzes rainfall intensity and water levels to generate early flood risk warnings.</li>
-            <li>🍃 <b>Air Quality & Pollution:</b> Tracks real-time AQI, PM 2.5, PM 10, and harmful gas concentrations across the city.</li>
-            <li>🌦️ <b>Weather Intelligence:</b> Provides accurate, live updates on temperature, humidity, and wind speed.</li>
-            <li>🔮 <b>Future Scenario Simulation:</b> Uses AI modeling to forecast environmental changes and urban disaster impacts.</li>
-            <li>⚠️ <b>Real-Time Risk Assessment:</b> Evaluates environmental threats instantly and triggers actionable safety alerts.</li>
-            <li>🏙️ <b>Smart City Digital Twin:</b> Connects 128+ smart sensors into a unified digital monitoring dashboard.</li>
-        </ul>
-    </div>
-    """, unsafe_allow_html=True)
-    # 👆 અહીં સુધી 👆
-
-# -----------------------------
-# AI MODULES
-# -----------------------------
-
-    
-
-# -----------------------------
-# AI MODULES (Detailed Module Overview)
-# -----------------------------
-st.markdown("---")
-st.markdown("## 🧠 Core AI Modules")
-
-c1, c2 = st.columns(2)
-
-with c1:
-    st.markdown("""
-<div class="ai-card">
-<h3>🌊 1. Flood Prediction Engine</h3>
-<p>Processes historical and real-time rainfall data alongside geographical terrain to calculate flood probabilities and generate risk scores.</p>
-</div>
-""", unsafe_allow_html=True)
-
-with c2:
-    st.markdown("""
-<div class="ai-card">
-<h3>💨 2. Air Quality & Pollution Tracker</h3>
-<p>Monitors live Air Quality Index (AQI), particulate matter (PM 2.5 & PM 10), and Carbon Monoxide (CO) levels to deliver instant health alerts.</p>
-</div>
-""", unsafe_allow_html=True)
-
-st.markdown("<br>", unsafe_allow_html=True)
-
-c3, c4 = st.columns(2)
-
-with c3:
-    st.markdown("""
-<div class="ai-card">
-<h3>🌦️ 3. Weather Intelligence System</h3>
-<p>Delivers hyper-local, real-time meteorological insights including temperature fluctuations, humidity levels, and wind dynamics.</p>
-</div>
-""", unsafe_allow_html=True)
-
-with c4:
-    st.markdown("""
-<div class="ai-card">
-<h3>🔮 4. AI Future Simulator & Digital Twin</h3>
-<p>Simulates future climate and urban scenarios using data from 128+ smart sensors to assist in proactive disaster management.</p>
-</div>
-""", unsafe_allow_html=True)
-
-# -----------------------------
-# HOW IT WORKS
-# -----------------------------
-st.markdown("---")
-st.markdown("## ⚙️ How It Works: DETECT → PREDICT → DECIDE")
-
-st.markdown("""
-1. **📡 DETECT:** Gathers continuous real-time environmental, weather, and pollution data from smart sensors and live satellite APIs.
-2. **🤖 PREDICT:** Processes incoming data through our 98% confidence AI engine to forecast potential hazards and future scenarios.
-3. **✅ DECIDE:** Translates complex analytics into clear risk scores and actionable insights for city planners and citizens.
-""")
-
-# -----------------------------
-# FOOTER
-# -----------------------------
-st.markdown("---")

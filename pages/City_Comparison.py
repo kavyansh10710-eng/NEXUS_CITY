@@ -2,6 +2,7 @@ import streamlit as st
 import pandas as pd
 import plotly.express as px
 from assets.theme import apply_theme
+from assets.chatbot import load_chatbot
 
 # Theme
 
@@ -148,4 +149,4 @@ st.plotly_chart(
     use_container_width=True
 )
 
-
+load_chatbot()

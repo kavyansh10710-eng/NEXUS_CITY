@@ -94,20 +94,17 @@ show_logo()
 st.sidebar.title("🤖 NEXUS ∞")
 st.sidebar.markdown("### Innovation Modules")
 active_module = st.sidebar.radio(
-    "Open module",
+    "Open section",
     [
         "Home",
-        "City Digital Twin AI",
-        "Traffic + Weather Intelligence",
-        "What-If City Simulator",
-        "AI Innovation & Solution Studio",
+        "NEXUS CITY INTELLIGENCE AI",
     ],
     key="nexus_main_navigation",
     label_visibility="collapsed",
 )
 
-if active_module != "Home":
-    render_innovation_center(active_module)
+if active_module == "NEXUS CITY INTELLIGENCE AI":
+    render_innovation_center()
     st.stop()
 
 # -----------------------------

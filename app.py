@@ -43,7 +43,30 @@ section.main > div {
     padding-top: 0rem !important;
 }
 
-/* Botpress Fixed Position */
+/* Sidebar feature navigation styled as separate rounded buttons */
+section[data-testid="stSidebar"] div[role="radiogroup"] {
+    gap: 9px !important;
+}
+section[data-testid="stSidebar"] div[role="radiogroup"] > label {
+    background: linear-gradient(100deg, #1677d2, #12a9a4) !important;
+    border: 1px solid rgba(120, 220, 255, 0.35) !important;
+    border-radius: 10px !important;
+    padding: 9px 12px !important;
+    margin: 0 !important;
+    color: #ffffff !important;
+    transition: 0.2s ease;
+}
+section[data-testid="stSidebar"] div[role="radiogroup"] > label:hover {
+    border-color: #7cecff !important;
+    filter: brightness(1.12);
+}
+section[data-testid="stSidebar"] div[role="radiogroup"] > label p {
+    color: #ffffff !important;
+    font-weight: 600 !important;
+}
+section[data-testid="stSidebar"] div[role="radiogroup"] > label > div:first-child {
+    display: none !important;
+}
 
 /* Hero Section Compact */
 .hero-title {
@@ -89,26 +112,32 @@ set_bg_image("background.png")
 show_logo()
 
 # -----------------------------
-# SIDEBAR NAVIGATION — NEW INNOVATION MODULES
+# SIDEBAR NAVIGATION — EACH FEATURE IS A SEPARATE PAGE
 # -----------------------------
 st.sidebar.title("🤖 NEXUS ∞")
-st.sidebar.markdown("### Innovation Modules")
+st.sidebar.markdown("### City Intelligence")
+st.sidebar.markdown("---")
+
 active_module = st.sidebar.radio(
-    "Open section",
+    "Choose a feature",
     [
-        "Home",
-        "NEXUS CITY INTELLIGENCE AI",
+        "🏠 Home",
+        "🛰️ City Digital Twin AI",
+        "🚦 Traffic + Weather Intelligence",
+        "🔮 What-If City Simulator",
+        "💡 AI Innovation Studio",
     ],
     key="nexus_main_navigation",
     label_visibility="collapsed",
 )
 
-if active_module == "NEXUS CITY INTELLIGENCE AI":
-    render_innovation_center()
+# Keep the four feature dashboards separate from the Home page.
+if active_module != "🏠 Home":
+    render_innovation_center(active_module)
     st.stop()
 
 # -----------------------------
-# SIDEBAR
+# HOME SIDEBAR STATUS
 # -----------------------------
 st.sidebar.markdown("---")
 

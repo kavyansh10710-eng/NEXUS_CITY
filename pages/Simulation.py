@@ -1,5 +1,6 @@
 import streamlit as st
 from assets.theme import apply_theme
+from assets.chatbot import load_chatbot
 
 apply_theme()
 
@@ -37,3 +38,4 @@ if st.button("🚀 Run Simulation"):
     st.success(
         f"Future Risk Score : {round(score,2)}%"
     )
+load_chatbot()

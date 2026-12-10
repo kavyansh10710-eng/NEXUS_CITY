@@ -2,6 +2,7 @@ import streamlit as st
 import requests
 from datetime import datetime
 from assets.theme import apply_theme
+from assets.chatbot import load_chatbot
 
 apply_theme()
 
@@ -228,3 +229,4 @@ else:
     ✅ Eat Antioxidant-Rich Foods: Include vitamin C, vitamin E, and omega-3 foods—such as 
         citrus fruits, amla, turmeric, nuts, and leafy greens—to help your body fight inflammation caused by polluted air.  
     """)
+load_chatbot()

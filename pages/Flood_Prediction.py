@@ -3,6 +3,7 @@ import pandas as pd
 import plotly.express as px
 
 from assets.theme import apply_theme
+from assets.chatbot import load_chatbot
 
 apply_theme()
 
@@ -245,3 +246,4 @@ st.plotly_chart(
     fig,
     use_container_width=True
 )
+load_chatbot()

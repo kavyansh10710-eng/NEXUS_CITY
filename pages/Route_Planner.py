@@ -6,6 +6,7 @@ import folium
 from streamlit_folium import st_folium
 from assets.theme import apply_theme
 from assets.cities import cities
+from assets.chatbot import load_chatbot
 
 # =========================
 # PAGE CONFIG
@@ -292,3 +293,4 @@ if st.session_state.route_data is not None:
         st.error(
             f"Map rendering failed: {e}"
         )
+load_chatbot()

@@ -5,7 +5,7 @@ import folium
 
 from PIL import Image
 from streamlit_folium import st_folium
-
+from assets.chatbot import load_chatbot
 from assets.theme import apply_theme
 from assets.cities import cities
 
@@ -290,3 +290,4 @@ if st.session_state.service_results:
             f"{nearest['Name']} "
             f"({nearest['Distance (m)']} m)"
         )
+load_chatbot()

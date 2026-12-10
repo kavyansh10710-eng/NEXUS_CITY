@@ -1,356 +1,431 @@
-import streamlit as st
+"""
+NEXUS CITY AI - Innovation Intelligence Center
+Add-on module: Digital Twin snapshot, Traffic + Weather Intelligence,
+What-if Scenario Simulator, and Groq-powered Solution Blueprint.
+All live values are labelled with source and timestamp. Scenario outputs are
+illustrative unless calibrated with city-specific historical data.
+"""
+import os
+from datetime import datetime
+from typing import Optional
+
 import requests
-import base64
-from logo import show_logo
-from assets.theme import apply_theme
-from nexus_innovation_center import render_innovation_center
+import streamlit as st
+import pandas as pd
+import folium
+from streamlit_folium import st_folium
 
-# -----------------------------
-# PAGE CONFIG
-# -----------------------------
-st.set_page_config(
-    page_title="NEXUS ∞ AI Future Simulator",
-    page_icon="assets/favicon.png",
-    layout="wide"
-)
+GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
+DEFAULT_MODEL = "openai/gpt-oss-120b"
 
-# -----------------------------
-# LOAD CSS
-# -----------------------------
-def load_css():
+CITY_COORDS = {
+    "Surat": (21.1702, 72.8311),
+    "Ahmedabad": (23.0225, 72.5714),
+    "Vadodara": (22.3072, 73.1812),
+    "Rajkot": (22.3039, 70.8022),
+    "Mumbai": (19.0760, 72.8777),
+    "Pune": (18.5204, 73.8567),
+    "Delhi": (28.6139, 77.2090),
+    "Bengaluru": (12.9716, 77.5946),
+    "Chennai": (13.0827, 80.2707),
+    "Hyderabad": (17.3850, 78.4867),
+    "Kolkata": (22.5726, 88.3639),
+    "Jaipur": (26.9124, 75.7873),
+    "Navsari": (20.95, 72.93),
+}
+
+def _secret(name: str, default: str = "") -> str:
     try:
-        with open("assets/style.css", "r", encoding="utf-8") as f:
-            st.markdown(
-                f"<style>{f.read()}</style>",
-                unsafe_allow_html=True
-            )
-    except:
+        value = st.secrets.get(name, default)
+        if value:
+            return str(value).strip()
+    except Exception:
         pass
+    return os.getenv(name, default).strip()
 
-load_css()
-st.markdown("""
-<style>
+@st.cache_data(ttl=300, show_spinner=False)
+def fetch_weather(lat: float, lon: float) -> dict:
+    """Live weather from Open-Meteo; no API key required."""
+    url = "https://api.open-meteo.com/v1/forecast"
+    params = {
+        "latitude": lat, "longitude": lon,
+        "current": "temperature_2m,relative_humidity_2m,precipitation,rain,wind_speed_10m,weather_code",
+        "hourly": "precipitation_probability,precipitation",
+        "forecast_days": 1, "timezone": "auto"
+    }
+    r = requests.get(url, params=params, timeout=12)
+    r.raise_for_status()
+    data = r.json()
+    current = data.get("current", {})
+    hourly = data.get("hourly", {})
+    return {
+        "temperature_c": current.get("temperature_2m"),
+        "humidity_pct": current.get("relative_humidity_2m"),
+        "precipitation_mm": current.get("precipitation"),
+        "rain_mm": current.get("rain"),
+        "wind_kmh": current.get("wind_speed_10m"),
+        "weather_code": current.get("weather_code"),
+        "hourly_rain_probability": (hourly.get("precipitation_probability") or [])[:6],
+        "hourly_precipitation_mm": (hourly.get("precipitation") or [])[:6],
+        "observed_at": current.get("time"),
+        "source": "Open-Meteo"
+    }
 
-/* Top white space દૂર કરો */
-.block-container {
-    padding-top: 0.5rem !important;
-    padding-bottom: 1rem !important;
-    max-width: 95% !important;
-}
+@st.cache_data(ttl=300, show_spinner=False)
+def fetch_air_quality(lat: float, lon: float) -> dict:
+    """Current air quality from Open-Meteo Air Quality API."""
+    url = "https://air-quality-api.open-meteo.com/v1/air-quality"
+    params = {
+        "latitude": lat, "longitude": lon,
+        "current": "pm2_5,pm10,us_aqi",
+        "timezone": "auto"
+    }
+    r = requests.get(url, params=params, timeout=12)
+    r.raise_for_status()
+    current = r.json().get("current", {})
+    return {
+        "pm2_5": current.get("pm2_5"),
+        "pm10": current.get("pm10"),
+        "us_aqi": current.get("us_aqi"),
+        "observed_at": current.get("time"),
+        "source": "Open-Meteo Air Quality"
+    }
 
-/* Scroll ઓછો કરવા */
-section.main > div {
-    padding-top: 0rem !important;
-}
-
-/* Sidebar: full-width individual feature buttons (no radio menu) */
-section[data-testid="stSidebar"] [data-testid="stButton"] {
-    width: 100%;
-}
-section[data-testid="stSidebar"] [data-testid="stButton"] button {
-    width: 100%;
-    min-height: 44px;
-    justify-content: flex-start;
-    text-align: left;
-    border-radius: 8px;
-    padding: 0.55rem 0.8rem;
-    margin: 2px 0;
-    transition: all 0.18s ease;
-}
-section[data-testid="stSidebar"] [data-testid="stButton"] button:hover {
-    border-color: #2587d8;
-    transform: translateX(2px);
-}
-section[data-testid="stSidebar"] [data-testid="stButton"] button p {
-    font-size: 0.98rem;
-    font-weight: 500;
-}
-
-/* Hero Section Compact */
-.hero-title {
-    margin-top: 0px !important;
-    margin-bottom: 5px !important;
-    padding-top: 5px !important;
-}
-
-</style>
-""", unsafe_allow_html=True)
-# -----------------------------
-# LOGO & Theme
-# -----------------------------
-apply_theme()
-
-# -----------------------------
-# SET BACKGROUND IMAGE (GitHub File: assets/hero_banner.png)
-# -----------------------------
-def set_bg_image(image_path):
+@st.cache_data(ttl=120, show_spinner=False)
+def fetch_traffic(lat: float, lon: float) -> dict:
+    """TomTom live flow snapshot. Returns unavailable if key/coverage is absent."""
+    key = _secret("TOMTOM_API_KEY")
+    if not key:
+        return {"available": False, "reason": "TOMTOM_API_KEY not configured"}
+    url = "https://api.tomtom.com/traffic/services/4/flowSegmentData/relative0/10/json"
     try:
-        with open(image_path, "rb") as img_file:
-            encoded = base64.b64encode(img_file.read()).decode()
-        st.markdown(
-            f"""
-            <style>
-            .stApp {{
-                background-image: linear-gradient(rgba(10, 15, 30, 0.80), rgba(10, 15, 30, 0.80)), url("data:image/png;base64,{encoded}") !important;
-                background-size: cover !important;
-                background-position: center !important;
-                background-repeat: no-repeat !important;
-                background-attachment: fixed !important;
-            }}
-            </style>
-            """,
-            unsafe_allow_html=True
+        r = requests.get(url, params={"point": f"{lat},{lon}", "key": key}, timeout=12)
+        r.raise_for_status()
+        flow = r.json().get("flowSegmentData", {})
+        return {
+            "available": True,
+            "current_speed_kmh": flow.get("currentSpeed"),
+            "free_flow_speed_kmh": flow.get("freeFlowSpeed"),
+            "current_travel_time_sec": flow.get("currentTravelTime"),
+            "free_flow_travel_time_sec": flow.get("freeFlowTravelTime"),
+            "confidence": flow.get("confidence"),
+            "road_closure": flow.get("roadClosure"),
+            "source": "TomTom Traffic Flow"
+        }
+    except Exception as exc:
+        return {"available": False, "reason": f"Traffic API unavailable: {str(exc)[:180]}"}
+
+def groq_generate(prompt: str, system_prompt: Optional[str] = None) -> str:
+    key = _secret("GROQ_API_KEY")
+    if not key:
+        raise RuntimeError("GROQ_API_KEY missing. Add it in Streamlit Cloud → Settings → Secrets.")
+    model = _secret("GROQ_MODEL", DEFAULT_MODEL)
+    payload = {
+        "model": model,
+        "messages": [
+            {"role": "system", "content": system_prompt or (
+                "You are NEXUS City Intelligence, an evidence-led urban innovation assistant. "
+                "Separate measured facts from assumptions. Never invent live data, sensor counts, "
+                "prediction accuracy, budgets, or official approvals. Give practical, safe, "
+                "inclusive and environmentally responsible suggestions. Clearly label hypotheses."
+            )},
+            {"role": "user", "content": prompt}
+        ],
+        "temperature": 0.35,
+        "max_completion_tokens": 2400
+    }
+    r = requests.post(
+        GROQ_URL,
+        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+        json=payload, timeout=60
+    )
+    if r.status_code >= 400:
+        detail = r.text[:700]
+        raise RuntimeError(f"Groq API error {r.status_code}: {detail}")
+    result = r.json()
+    return result["choices"][0]["message"]["content"]
+
+def _get_city_data(city: str):
+    lat, lon = CITY_COORDS[city]
+    weather, air, traffic, errors = {}, {}, {}, []
+    for label, fn in [
+        ("weather", lambda: fetch_weather(lat, lon)),
+        ("air quality", lambda: fetch_air_quality(lat, lon)),
+        ("traffic", lambda: fetch_traffic(lat, lon)),
+    ]:
+        try:
+            value = fn()
+            if label == "weather": weather = value
+            elif label == "air quality": air = value
+            else: traffic = value
+        except Exception as exc:
+            errors.append(f"{label}: {str(exc)[:180]}")
+    return lat, lon, weather, air, traffic, errors
+
+def _render_map(city: str, lat: float, lon: float, weather: dict, air: dict, traffic: dict):
+    m = folium.Map(location=[lat, lon], zoom_start=12, control_scale=True)
+    folium.Marker(
+        [lat, lon],
+        tooltip=f"{city} selected city reference point",
+        popup=f"{city}<br>Reference point only — not a complete city GIS model",
+        icon=folium.Icon(color="blue", icon="info-sign")
+    ).add_to(m)
+    if traffic.get("available"):
+        speed = traffic.get("current_speed_kmh")
+        free = traffic.get("free_flow_speed_kmh")
+        folium.CircleMarker(
+            [lat, lon], radius=12, color="#f97316", fill=True,
+            fill_opacity=0.35,
+            tooltip=f"TomTom flow point | speed {speed} km/h | free-flow {free} km/h"
+        ).add_to(m)
+    st_folium(m, use_container_width=True, height=420, key=f"nexus_twin_{city}")
+    st.caption("Map shows the selected city reference coordinate and available point data. Add verified city boundary/road GeoJSON to build a full-area Digital Twin.")
+
+def _city_context(city, weather, air, traffic, extra=""):
+    return {
+        "city": city,
+        "data_timestamp": datetime.now().astimezone().isoformat(timespec="minutes"),
+        "weather": weather or "Unavailable",
+        "air_quality": air or "Unavailable",
+        "traffic": traffic or "Unavailable",
+        "user_context": extra or "No additional city-specific context supplied."
+    }
+
+def render_digital_twin(city, lat, lon, weather, air, traffic):
+    st.subheader("🛰️ City Digital Twin")
+    st.write("A live, map-based snapshot of city conditions. The current build uses a city reference point; a complete twin needs verified ward boundaries, road GeoJSON and more sensor locations.")
+    _render_map(city, lat, lon, weather, air, traffic)
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Temperature", f"{weather.get('temperature_c')} °C" if weather.get("temperature_c") is not None else "Unavailable")
+    c2.metric("US AQI", str(air.get("us_aqi", "Unavailable")))
+    c3.metric("Traffic speed", f"{traffic.get('current_speed_kmh')} km/h" if traffic.get("available") else "Unavailable")
+    with st.expander("View raw source data"):
+        st.json({"weather": weather, "air_quality": air, "traffic": traffic})
+
+def render_traffic_weather(city, weather, traffic):
+    st.subheader("🚦 Smart Traffic + Weather Intelligence")
+    st.write("Combines current weather observations/forecast with a TomTom traffic-flow point when the API key and local coverage are available.")
+    c1, c2, c3 = st.columns(3)
+    rain = weather.get("rain_mm")
+    c1.metric("Current rain", f"{rain} mm" if rain is not None else "Unavailable")
+    c2.metric("Wind", f"{weather.get('wind_kmh')} km/h" if weather.get("wind_kmh") is not None else "Unavailable")
+    c3.metric("Traffic speed", f"{traffic.get('current_speed_kmh')} km/h" if traffic.get("available") else "Unavailable")
+    if traffic.get("available"):
+        speed, free = traffic.get("current_speed_kmh"), traffic.get("free_flow_speed_kmh")
+        if isinstance(speed, (int, float)) and isinstance(free, (int, float)) and free > 0:
+            ratio = speed / free
+            st.progress(max(0.0, min(1.0, ratio)))
+            st.caption(f"Observed speed is {ratio:.0%} of TomTom free-flow speed at the queried point. This is a point-level indicator, not a citywide congestion score.")
+        st.json(traffic)
+    else:
+        st.warning(traffic.get("reason", "Traffic data unavailable."))
+    st.markdown("**Weather outlook (next available forecast hours)**")
+    probs = weather.get("hourly_rain_probability") or []
+    amounts = weather.get("hourly_precipitation_mm") or []
+    if probs:
+        df = pd.DataFrame({"Forecast hour index": range(1, len(probs)+1),
+                           "Rain probability (%)": probs,
+                           "Precipitation (mm)": amounts[:len(probs)]})
+        st.dataframe(df, use_container_width=True, hide_index=True)
+    st.caption("Do not interpret weather as the cause of traffic unless historical observations support that relationship.")
+
+def render_what_if(city, weather, traffic):
+    st.subheader("🔮 What-If City Simulator")
+    st.info("This is a scenario exploration tool. The index below is a transparent user-input scenario indicator, not a calibrated real-world forecast.")
+    a, b, c = st.columns(3)
+    rain_change = a.slider("Rainfall scenario change (%)", -50, 200, 30, 5, key="nexus_wi_rain")
+    traffic_change = b.slider("Traffic demand change (%)", -50, 150, 20, 5, key="nexus_wi_traffic")
+    temperature_change = c.slider("Temperature change (°C)", -10, 15, 2, 1, key="nexus_wi_temp")
+    baseline_speed = traffic.get("current_speed_kmh") if traffic.get("available") else None
+    st.markdown("#### Scenario assumptions")
+    st.write({
+        "Selected city": city,
+        "Current observed rain (mm)": weather.get("rain_mm", "Unavailable"),
+        "Current traffic speed (km/h)": baseline_speed if baseline_speed is not None else "Unavailable",
+        "Scenario rainfall change (%)": rain_change,
+        "Scenario traffic demand change (%)": traffic_change,
+        "Scenario temperature change (°C)": temperature_change
+    })
+    scenario = (
+        f"City: {city}. Current weather: {weather}. Current traffic snapshot: {traffic}. "
+        f"User scenario: rainfall changes by {rain_change}%, traffic demand changes by "
+        f"{traffic_change}%, temperature changes by {temperature_change}°C. "
+        "Explain plausible consequences, dependencies, uncertainty, data needed to validate, "
+        "and low-risk response options. Do not claim a numerical prediction."
+    )
+    if st.button("Analyse this scenario with NEXUS AI", type="primary", key="nexus_run_whatif"):
+        with st.spinner("Groq AI is analysing the scenario..."):
+            try:
+                answer = groq_generate(
+                    scenario,
+                    "You are NEXUS What-If City Simulator. Provide: 1) scenario summary, "
+                    "2) likely impact pathways, 3) which areas/data would need checking, "
+                    "4) practical response options, 5) uncertainty and what is not known. "
+                    "Do not fabricate quantitative predictions or claim this is an official alert."
+                )
+                st.markdown(answer)
+            except Exception as exc:
+                st.error(str(exc))
+
+def render_solution_studio(city, weather, air, traffic):
+    st.subheader("💡 AI Innovation & Solution Blueprint Studio")
+    st.write("This is the innovation layer: NEXUS identifies a city challenge, proposes original solution directions, and turns a selected direction into an implementation blueprint.")
+    issue = st.text_area(
+        "Describe the city problem (or leave blank to analyse the available live data)",
+        placeholder="Example: recurring peak-hour congestion near a busy junction during rainy weather...",
+        height=110,
+        key="nexus_problem_input"
+    )
+    priority = st.selectbox("Primary goal", [
+        "Reduce congestion", "Improve flood preparedness", "Improve air quality",
+        "Reduce urban heat", "Improve public transport", "Improve emergency accessibility",
+        "Improve energy/water efficiency", "Inclusive public-space planning"
+    ])
+    constraints = st.text_area(
+        "Known constraints (optional)",
+        placeholder="Example: limited budget, existing roads cannot be widened, schools nearby...",
+        height=75,
+        key="nexus_constraints"
+    )
+    if st.button("Generate innovative city solutions", type="primary", key="nexus_ideas"):
+        context = _city_context(city, weather, air, traffic, issue)
+        prompt = f"""
+Create a grounded innovation proposal for this city context:
+{context}
+Priority: {priority}
+User-provided problem: {issue or 'Infer possible challenges only from supplied live data; clearly mark them as hypotheses.'}
+Constraints: {constraints or 'Not supplied.'}
+
+Return these sections:
+1. Evidence snapshot: facts actually present in the supplied data; explicitly list missing data.
+2. Problem statement: distinguish confirmed issue from hypothesis.
+3. Root-cause tree: likely causes and how each would be verified.
+4. Five differentiated innovation ideas. For each: novelty angle, mechanism, data needed, feasibility, possible downside.
+5. Recommend one pilot idea and explain why.
+6. Complete solution architecture: data inputs -> processing -> AI/model -> user interface -> human review -> feedback loop.
+7. Implementation roadmap: prototype, pilot, evaluation, scale-up.
+8. Resources: software, APIs/sensors/data, people/roles; do not invent vendor commitments.
+9. Impact metrics: measurable KPIs and how to measure baseline vs after.
+10. Risks, privacy, fairness, accessibility, safety and fallback if APIs fail.
+11. A 90-second judge demonstration script.
+Do not claim world-first novelty. Explain what literature/competitor research would be needed to substantiate novelty. Do not invent budgets, accuracy, city statistics, or official endorsements.
+"""
+        with st.spinner("Groq AI is designing city-specific solution ideas..."):
+            try:
+                st.session_state["nexus_idea_result"] = groq_generate(prompt)
+                st.session_state["nexus_idea_context"] = context
+            except Exception as exc:
+                st.error(str(exc))
+    if st.session_state.get("nexus_idea_result"):
+        st.markdown("---")
+        st.markdown(st.session_state["nexus_idea_result"])
+        st.download_button(
+            "Download solution blueprint (.md)",
+            data=st.session_state["nexus_idea_result"],
+            file_name=f"NEXUS_{city.replace(' ', '_')}_solution_blueprint.md",
+            mime="text/markdown"
         )
-    except FileNotFoundError:
-        st.warning("⚠️ assets/hero_banner.png ફાઇલ મળી નથી. GitHub માં ફાઇલનું નામ અને ફોલ્ડર ચેક કરો.")
+        st.markdown("#### Turn an idea into an implementation plan")
+        selected_idea = st.text_area(
+            "Paste the idea you want to develop",
+            placeholder="Paste one of the ideas from the proposal...",
+            height=90,
+            key="nexus_selected_idea"
+        )
+        if st.button("Build detailed implementation plan", key="nexus_blueprint"):
+            prompt = f"""
+For NEXUS CITY AI in {city}, turn this selected idea into an implementable software prototype plan:
+{selected_idea}
+Available live context: {st.session_state.get('nexus_idea_context', {})}
+Provide: exact user journey; module boundaries; data schema; API/data source requirements;
+Python/Streamlit file structure; functions and inputs/outputs; validation tests; failure handling;
+privacy/security; pilot protocol; evaluation metrics; and a realistic staged build plan.
+Separate features that can be built now from those needing external city data, sensors, permissions,
+or field partnerships. Do not pretend to deploy actions into real city infrastructure.
+"""
+            with st.spinner("Building the detailed implementation blueprint..."):
+                try:
+                    st.markdown(groq_generate(prompt))
+                except Exception as exc:
+                    st.error(str(exc))
 
-# તમારી GitHub ફાઇલનો પાથ
-set_bg_image("background.png")
 
-show_logo()
+def render_innovation_center(active_page: str):
+    """Render one selected feature as its own standalone dashboard page."""
+    page_titles = {
+        "🛰️ City Digital Twin AI": "🛰️ City Digital Twin AI",
+        "🚦 Traffic + Weather Intelligence": "🚦 Traffic + Weather Intelligence",
+        "🔮 What-If City Simulator": "🔮 What-If City Simulator",
+        "💡 AI Innovation Studio": "💡 AI Innovation Studio",
+    }
 
-# -----------------------------
-# SIDEBAR NAVIGATION — INDIVIDUAL CLICKABLE MENU ITEMS
-# -----------------------------
-st.sidebar.title("🤖 NEXUS ∞")
-st.sidebar.markdown("### City Intelligence")
-st.sidebar.markdown("---")
+    st.title(page_titles.get(active_page, "NEXUS CITY INTELLIGENCE AI"))
+    st.caption("Independent feature dashboard · Shared city data sources")
 
-NEXUS_PAGES = [
-    "🛰️ City Digital Twin AI",
-    "🚦 Traffic + Weather Intelligence",
-    "🔮 What-If City Simulator",
-    "💡 AI Innovation Studio",
-]
+    city = st.selectbox(
+        "Select city",
+        list(CITY_COORDS.keys()),
+        index=0,
+        key=f"nexus_city_{active_page}",
+    )
+    lat, lon = CITY_COORDS[city]
 
-# Keep the selected page in session state so it stays selected after reruns.
-if "nexus_main_navigation" not in st.session_state:
-    st.session_state["nexus_main_navigation"] = "🏠 Home"
+    refresh_col, status_col = st.columns([1, 3])
+    with refresh_col:
+        if st.button("↻ Refresh live data", key=f"nexus_refresh_{active_page}", type="primary"):
+            st.cache_data.clear()
+            st.rerun()
 
-active_module = st.session_state["nexus_main_navigation"]
+    with st.spinner(f"Fetching available live data for {city}..."):
+        lat, lon, weather, air, traffic, errors = _get_city_data(city)
 
-# Home is a normal full-width sidebar button, matching the feature menu style.
-if st.sidebar.button(
-    "🏠 Home",
-    key="nexus_nav_home",
-    use_container_width=True,
-    type="primary" if active_module == "🏠 Home" else "secondary",
-):
-    st.session_state["nexus_main_navigation"] = "🏠 Home"
-    st.rerun()
+    checked_at = datetime.now().astimezone().strftime("%d %b %Y, %I:%M %p %Z")
+    with status_col:
+        st.caption(f"Reference coordinates: {lat:.4f}, {lon:.4f} · Checked: {checked_at}")
 
-st.sidebar.markdown("**NEXUS CITY AI FEATURES**")
+    source_cols = st.columns(3)
+    source_cols[0].metric(
+        "Weather source", "Live" if weather else "Unavailable",
+        help="Open-Meteo current conditions and forecast; cached for up to 5 minutes.",
+    )
+    source_cols[1].metric(
+        "Air quality source", "Live" if air else "Unavailable",
+        help="Open-Meteo Air Quality API; cached for up to 5 minutes.",
+    )
+    source_cols[2].metric(
+        "Traffic source", "Live" if traffic.get("available") else "Unavailable",
+        help="TomTom Traffic Flow point data; requires TOMTOM_API_KEY and local coverage.",
+    )
 
-# Each feature is its own clickable button — no radio buttons and no tabs.
-for page_index, page_name in enumerate(NEXUS_PAGES):
-    if st.sidebar.button(
-        page_name,
-        key=f"nexus_nav_feature_{page_index}",
-        use_container_width=True,
-        type="primary" if active_module == page_name else "secondary",
+    if errors:
+        with st.expander("Data source warnings", expanded=True):
+            for error in errors:
+                st.warning(error)
+
+    if not _secret("GROQ_API_KEY") and active_page in (
+        "🔮 What-If City Simulator", "💡 AI Innovation Studio"
     ):
-        st.session_state["nexus_main_navigation"] = page_name
-        st.rerun()
+        st.warning(
+            "Groq AI is not configured. Add GROQ_API_KEY in Streamlit Cloud → "
+            "App settings → Secrets to enable AI analysis and solution generation."
+        )
 
-active_module = st.session_state["nexus_main_navigation"]
+    st.markdown("---")
 
-# Open only the selected feature as its own dashboard page.
-if active_module != "🏠 Home":
-    render_innovation_center(active_module)
-    st.stop()
+    if active_page == "🛰️ City Digital Twin AI":
+        render_digital_twin(city, lat, lon, weather, air, traffic)
+    elif active_page == "🚦 Traffic + Weather Intelligence":
+        render_traffic_weather(city, weather, traffic)
+    elif active_page == "🔮 What-If City Simulator":
+        render_what_if(city, weather, traffic)
+    elif active_page == "💡 AI Innovation Studio":
+        render_solution_studio(city, weather, air, traffic)
+    else:
+        st.error("Unknown feature selected. Please choose a feature from the sidebar.")
 
-# -----------------------------
-# HOME SIDEBAR STATUS
-# -----------------------------
-st.sidebar.markdown("---")
-
-st.sidebar.success("🟢 AI Core Online")
-
-st.sidebar.metric(
-    "AI Confidence",
-    "98%"
-)
-
-st.sidebar.metric(
-    "Prediction Accuracy",
-    "94%"
-)
-
-
-
-# -----------------------------
-# HERO SECTION (New Title + Neon Gradient)
-# -----------------------------
-st.markdown("""
-<div class="hero-title" style="text-align:center; padding:5px 5px;">
-    <h1 style="
-        font-size: 48px;
-        font-weight: 800;
-        background: linear-gradient(90deg, #00F2FE 0%, #4FACFE 45%, #C084FC 100%);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        text-shadow: 0px 0px 25px rgba(0, 242, 254, 0.35);
-        margin-bottom: 8px;
-        letter-spacing: 1.5px;
-    ">
-        SMART CITY COMMAND CENTER
-    </h1>
-    <p style="
-        font-size: 20px;
-        font-weight: 500;
-        color: #E0F2FE;
-        letter-spacing: 3px;
-        text-shadow: 0px 0px 10px rgba(0, 229, 255, 0.6);
-    ">
-        DETECT → PREDICT → DECIDE
-    </p>
-</div>
-""", unsafe_allow_html=True)
-
-
-col1, col2, col3 = st.columns(3)
-
-with col1:
-    st.metric("🌊 Flood Prediction", "ACTIVE")
-
-with col2:
-    st.metric("🤖 AI Engine", "ONLINE")
-
-with col3:
-    st.metric("🛰️ Smart Sensors", "128")
-
-
-    
-# -----------------------------
-# MAIN CONTENT
-# -----------------------------
-
-st.markdown("## 🚀 Welcome to NEXUS ∞ ")
-
-st.markdown("""
-### AI Powered Smart City Command Center
-
-NEXUS ∞ is an advanced Decision Intelligence Platform.
-
-✅ Flood Prediction
-
-✅ Air Quality Monitoring
-
-✅ Weather Intelligence
-
-✅ Future Scenario Simulation
-
-✅ Real-Time Risk Assessment
-
-✅ AI Traffic Intelligence
-
-""")
-
-# -----------------------------
-# MAIN CONTENT (About Platform)
-# -----------------------------
-st.markdown("## 🚀 About NEXUS ∞")
-
-st.info("""
-**NEXUS ∞** is an advanced **AI-Powered Smart City Command Center** and Decision Intelligence Platform. It continuously monitors urban environments, weather patterns, and pollution levels to predict future risks and empower smarter, timely decisions.
-""")
-
-st.markdown("### 🌟 Key Platform Features")
-
-col_f1, col_f2 = st.columns(2)
-
-with col_f1:
-   # -----------------------------
-# MAIN CONTENT
-# -----------------------------
-    
-
-    st.markdown("""
-    <div style="
-        background: rgba(15, 23, 42, 0.75);
-        border: 1px solid rgba(0, 242, 254, 0.4);
-        border-radius: 15px;
-        padding: 25px 30px;
-        box-shadow: 0 0 25px rgba(0, 242, 254, 0.15);
-        backdrop-filter: blur(10px);
-        margin: 20px 0;
-    ">
-        <h3 style="color: #00F2FE; margin-top: 0; margin-bottom: 15px;">🌟 Key Platform Features</h3>
-        <ul style="list-style-type: none; padding-left: 0; color: #E0F2FE; font-size: 16px; line-height: 2;">
-            <li>🌊 <b>Flood Prediction:</b> Analyzes rainfall intensity and water levels to generate early flood risk warnings.</li>
-            <li>🍃 <b>Air Quality & Pollution:</b> Tracks real-time AQI, PM 2.5, PM 10, and harmful gas concentrations across the city.</li>
-            <li>🌦️ <b>Weather Intelligence:</b> Provides accurate, live updates on temperature, humidity, and wind speed.</li>
-            <li>🔮 <b>Future Scenario Simulation:</b> Uses AI modeling to forecast environmental changes and urban disaster impacts.</li>
-            <li>⚠️ <b>Real-Time Risk Assessment:</b> Evaluates environmental threats instantly and triggers actionable safety alerts.</li>
-            <li>🏙️ <b>Smart City Digital Twin:</b> Connects 128+ smart sensors into a unified digital monitoring dashboard.</li>
-        </ul>
-    </div>
-    """, unsafe_allow_html=True)
-    # 👆 અહીં સુધી 👆
-
-# -----------------------------
-# AI MODULES
-# -----------------------------
-
-    
-
-# -----------------------------
-# AI MODULES (Detailed Module Overview)
-# -----------------------------
-st.markdown("---")
-st.markdown("## 🧠 Core AI Modules")
-
-c1, c2 = st.columns(2)
-
-with c1:
-    st.markdown("""
-<div class="ai-card">
-<h3>🌊 1. Flood Prediction Engine</h3>
-<p>Processes historical and real-time rainfall data alongside geographical terrain to calculate flood probabilities and generate risk scores.</p>
-</div>
-""", unsafe_allow_html=True)
-
-with c2:
-    st.markdown("""
-<div class="ai-card">
-<h3>💨 2. Air Quality & Pollution Tracker</h3>
-<p>Monitors live Air Quality Index (AQI), particulate matter (PM 2.5 & PM 10), and Carbon Monoxide (CO) levels to deliver instant health alerts.</p>
-</div>
-""", unsafe_allow_html=True)
-
-st.markdown("<br>", unsafe_allow_html=True)
-
-c3, c4 = st.columns(2)
-
-with c3:
-    st.markdown("""
-<div class="ai-card">
-<h3>🌦️ 3. Weather Intelligence System</h3>
-<p>Delivers hyper-local, real-time meteorological insights including temperature fluctuations, humidity levels, and wind dynamics.</p>
-</div>
-""", unsafe_allow_html=True)
-
-with c4:
-    st.markdown("""
-<div class="ai-card">
-<h3>🔮 4. AI Future Simulator & Digital Twin</h3>
-<p>Simulates future climate and urban scenarios using data from 128+ smart sensors to assist in proactive disaster management.</p>
-</div>
-""", unsafe_allow_html=True)
-
-# -----------------------------
-# HOW IT WORKS
-# -----------------------------
-st.markdown("---")
-st.markdown("## ⚙️ How It Works: DETECT → PREDICT → DECIDE")
-
-st.markdown("""
-1. **📡 DETECT:** Gathers continuous real-time environmental, weather, and pollution data from smart sensors and live satellite APIs.
-2. **🤖 PREDICT:** Processes incoming data through our 98% confidence AI engine to forecast potential hazards and future scenarios.
-3. **✅ DECIDE:** Translates complex analytics into clear risk scores and actionable insights for city planners and citizens.
-""")
-
-# -----------------------------
-# FOOTER
-# -----------------------------
-st.markdown("---")
+    st.markdown("---")
+    st.caption(
+        "Data note: live API data is displayed only when the source returns it. "
+        "AI-generated content is advisory, not an official city alert. "
+        "Scenario analysis is exploratory unless validated against city-specific historical data."
+    )

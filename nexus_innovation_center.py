@@ -1,22 +1,30 @@
 """
-NEXUS CITY AI - Innovation Intelligence Center
-Add-on module: Digital Twin snapshot, Traffic + Weather Intelligence,
-What-if Scenario Simulator, and Groq-powered Solution Blueprint.
-All live values are labelled with source and timestamp. Scenario outputs are
-illustrative unless calibrated with city-specific historical data.
+NEXUS CITY AI — live city intelligence module.
+
+Live public data:
+- Open-Meteo Forecast API: current conditions, hourly and daily forecast.
+- Open-Meteo Air Quality API: current AQI and particulate readings.
+- Open-Meteo Geocoding API: city search.
+
+Optional integrations:
+- TomTom Traffic Flow API (requires TOMTOM_API_KEY).
+- Groq chat completions API (requires GROQ_API_KEY).
+
+Traffic is a point-level observation, not a citywide traffic map.
+What-if results are qualitative scenarios, not calibrated predictions.
 """
 import os
 from datetime import datetime
 from typing import Optional
 
+import folium
+import pandas as pd
 import requests
 import streamlit as st
-import pandas as pd
-import folium
 from streamlit_folium import st_folium
 
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
-DEFAULT_MODEL = "openai/gpt-oss-120b"
+DEFAULT_MODEL = "openai/gpt-oss-20b"
 
 CITY_COORDS = {
     "Surat": (21.1702, 72.8311),
@@ -32,9 +40,12 @@ CITY_COORDS = {
     "Kolkata": (22.5726, 88.3639),
     "Jaipur": (26.9124, 75.7873),
     "Navsari": (20.95, 72.93),
+    "Chikhli": (20.75, 73.06),
 }
 
+
 def _secret(name: str, default: str = "") -> str:
+    """Read a secret from Streamlit Cloud or environment variables."""
     try:
         value = st.secrets.get(name, default)
         if value:
@@ -43,65 +54,111 @@ def _secret(name: str, default: str = "") -> str:
         pass
     return os.getenv(name, default).strip()
 
+
+@st.cache_data(ttl=86400, show_spinner=False)
+def geocode_city(query: str) -> dict:
+    """Resolve a city name using Open-Meteo's public geocoding API."""
+    response = requests.get(
+        "https://geocoding-api.open-meteo.com/v1/search",
+        params={"name": query, "count": 1, "language": "en", "format": "json"},
+        timeout=15,
+    )
+    response.raise_for_status()
+    results = response.json().get("results") or []
+    if not results:
+        raise ValueError("No matching city was found. Try adding the state or country.")
+    place = results[0]
+    return {
+        "name": place.get("name", query),
+        "country": place.get("country", ""),
+        "latitude": float(place["latitude"]),
+        "longitude": float(place["longitude"]),
+        "display_name": ", ".join(
+            part for part in [place.get("name"), place.get("admin1"), place.get("country")]
+            if part
+        ),
+    }
+
+
 @st.cache_data(ttl=300, show_spinner=False)
 def fetch_weather(lat: float, lon: float) -> dict:
-    """Live weather from Open-Meteo; no API key required."""
-    url = "https://api.open-meteo.com/v1/forecast"
-    params = {
-        "latitude": lat, "longitude": lon,
-        "current": "temperature_2m,relative_humidity_2m,precipitation,rain,wind_speed_10m,weather_code",
-        "hourly": "precipitation_probability,precipitation",
-        "forecast_days": 1, "timezone": "auto"
-    }
-    r = requests.get(url, params=params, timeout=12)
-    r.raise_for_status()
-    data = r.json()
+    """Fetch current weather, 24-hour outlook and 7-day forecast."""
+    response = requests.get(
+        "https://api.open-meteo.com/v1/forecast",
+        params={
+            "latitude": lat,
+            "longitude": lon,
+            "current": (
+                "temperature_2m,relative_humidity_2m,apparent_temperature,"
+                "is_day,precipitation,rain,showers,snowfall,weather_code,"
+                "cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m,"
+                "wind_gusts_10m"
+            ),
+            "hourly": (
+                "temperature_2m,apparent_temperature,precipitation_probability,"
+                "precipitation,weather_code,wind_speed_10m"
+            ),
+            "daily": (
+                "weather_code,temperature_2m_max,temperature_2m_min,"
+                "sunrise,sunset,uv_index_max,precipitation_sum,"
+                "precipitation_probability_max,wind_speed_10m_max"
+            ),
+            "forecast_days": 7,
+            "timezone": "auto",
+        },
+        timeout=20,
+    )
+    response.raise_for_status()
+    data = response.json()
     current = data.get("current", {})
     hourly = data.get("hourly", {})
+    daily = data.get("daily", {})
     return {
-        "temperature_c": current.get("temperature_2m"),
-        "humidity_pct": current.get("relative_humidity_2m"),
-        "precipitation_mm": current.get("precipitation"),
-        "rain_mm": current.get("rain"),
-        "wind_kmh": current.get("wind_speed_10m"),
-        "weather_code": current.get("weather_code"),
-        "hourly_rain_probability": (hourly.get("precipitation_probability") or [])[:6],
-        "hourly_precipitation_mm": (hourly.get("precipitation") or [])[:6],
+        "current": current,
+        "hourly": hourly,
+        "daily": daily,
+        "timezone": data.get("timezone"),
         "observed_at": current.get("time"),
-        "source": "Open-Meteo"
+        "source": "Open-Meteo Forecast API",
     }
+
 
 @st.cache_data(ttl=300, show_spinner=False)
 def fetch_air_quality(lat: float, lon: float) -> dict:
-    """Current air quality from Open-Meteo Air Quality API."""
-    url = "https://air-quality-api.open-meteo.com/v1/air-quality"
-    params = {
-        "latitude": lat, "longitude": lon,
-        "current": "pm2_5,pm10,us_aqi",
-        "timezone": "auto"
-    }
-    r = requests.get(url, params=params, timeout=12)
-    r.raise_for_status()
-    current = r.json().get("current", {})
+    """Fetch current AQI and particulate readings from Open-Meteo."""
+    response = requests.get(
+        "https://air-quality-api.open-meteo.com/v1/air-quality",
+        params={
+            "latitude": lat,
+            "longitude": lon,
+            "current": "us_aqi,european_aqi,pm2_5,pm10,nitrogen_dioxide,ozone",
+            "timezone": "auto",
+        },
+        timeout=20,
+    )
+    response.raise_for_status()
+    current = response.json().get("current", {})
     return {
-        "pm2_5": current.get("pm2_5"),
-        "pm10": current.get("pm10"),
-        "us_aqi": current.get("us_aqi"),
+        "current": current,
         "observed_at": current.get("time"),
-        "source": "Open-Meteo Air Quality"
+        "source": "Open-Meteo Air Quality API",
     }
+
 
 @st.cache_data(ttl=120, show_spinner=False)
 def fetch_traffic(lat: float, lon: float) -> dict:
-    """TomTom live flow snapshot. Returns unavailable if key/coverage is absent."""
+    """Fetch TomTom traffic at one coordinate; unavailable without key/coverage."""
     key = _secret("TOMTOM_API_KEY")
     if not key:
-        return {"available": False, "reason": "TOMTOM_API_KEY not configured"}
-    url = "https://api.tomtom.com/traffic/services/4/flowSegmentData/relative0/10/json"
+        return {"available": False, "reason": "TomTom key is not configured."}
     try:
-        r = requests.get(url, params={"point": f"{lat},{lon}", "key": key}, timeout=12)
-        r.raise_for_status()
-        flow = r.json().get("flowSegmentData", {})
+        response = requests.get(
+            "https://api.tomtom.com/traffic/services/4/flowSegmentData/relative0/10/json",
+            params={"point": f"{lat},{lon}", "key": key},
+            timeout=15,
+        )
+        response.raise_for_status()
+        flow = response.json().get("flowSegmentData", {})
         return {
             "available": True,
             "current_speed_kmh": flow.get("currentSpeed"),
@@ -110,376 +167,391 @@ def fetch_traffic(lat: float, lon: float) -> dict:
             "free_flow_travel_time_sec": flow.get("freeFlowTravelTime"),
             "confidence": flow.get("confidence"),
             "road_closure": flow.get("roadClosure"),
-            "source": "TomTom Traffic Flow"
+            "source": "TomTom Traffic Flow API",
         }
     except Exception as exc:
-        return {"available": False, "reason": f"Traffic API unavailable: {str(exc)[:180]}"}
+        return {"available": False, "reason": f"TomTom request failed: {str(exc)[:180]}"}
+
 
 def groq_generate(prompt: str, system_prompt: Optional[str] = None) -> str:
+    """Generate an evidence-led response using Groq, when configured."""
     key = _secret("GROQ_API_KEY")
     if not key:
-        raise RuntimeError("GROQ_API_KEY missing. Add it in Streamlit Cloud → Settings → Secrets.")
-    model = _secret("GROQ_MODEL", DEFAULT_MODEL)
+        raise RuntimeError(
+            "GROQ_API_KEY is not configured. Add it in Streamlit Cloud → "
+            "Manage app → Settings → Secrets."
+        )
     payload = {
-        "model": model,
+        "model": _secret("GROQ_MODEL", DEFAULT_MODEL),
         "messages": [
-            {"role": "system", "content": system_prompt or (
-                "You are NEXUS City Intelligence, an evidence-led urban innovation assistant. "
-                "Separate measured facts from assumptions. Never invent live data, sensor counts, "
-                "prediction accuracy, budgets, or official approvals. Give practical, safe, "
-                "inclusive and environmentally responsible suggestions. Clearly label hypotheses."
-            )},
-            {"role": "user", "content": prompt}
+            {
+                "role": "system",
+                "content": system_prompt or (
+                    "You are NEXUS City Intelligence, an evidence-led urban innovation assistant. "
+                    "Separate measured facts from assumptions. Never invent live data, sensor counts, "
+                    "prediction accuracy, budgets, or official approvals. Clearly label hypotheses."
+                ),
+            },
+            {"role": "user", "content": prompt},
         ],
         "temperature": 0.35,
-        "max_completion_tokens": 2400
+        "max_completion_tokens": 2400,
     }
-    r = requests.post(
+    response = requests.post(
         GROQ_URL,
         headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
-        json=payload, timeout=60
+        json=payload,
+        timeout=60,
     )
-    if r.status_code >= 400:
-        detail = r.text[:700]
-        raise RuntimeError(f"Groq API error {r.status_code}: {detail}")
-    result = r.json()
-    return result["choices"][0]["message"]["content"]
+    if response.status_code >= 400:
+        raise RuntimeError(f"Groq API error {response.status_code}: {response.text[:500]}")
+    return response.json()["choices"][0]["message"]["content"]
 
-def _get_city_data(city: str):
-    lat, lon = CITY_COORDS[city]
+
+def _fetch_city_bundle(lat: float, lon: float):
     weather, air, traffic, errors = {}, {}, {}, []
-    for label, fn in [
-        ("weather", lambda: fetch_weather(lat, lon)),
-        ("air quality", lambda: fetch_air_quality(lat, lon)),
-        ("traffic", lambda: fetch_traffic(lat, lon)),
-    ]:
+    for label, function in (
+        ("Weather", lambda: fetch_weather(lat, lon)),
+        ("Air quality", lambda: fetch_air_quality(lat, lon)),
+        ("Traffic", lambda: fetch_traffic(lat, lon)),
+    ):
         try:
-            value = fn()
-            if label == "weather": weather = value
-            elif label == "air quality": air = value
-            else: traffic = value
+            result = function()
+            if label == "Weather":
+                weather = result
+            elif label == "Air quality":
+                air = result
+            else:
+                traffic = result
         except Exception as exc:
-            errors.append(f"{label}: {str(exc)[:180]}")
-    return lat, lon, weather, air, traffic, errors
+            errors.append(f"{label}: {str(exc)[:200]}")
+    if not traffic:
+        traffic = {"available": False, "reason": "Traffic data unavailable."}
+    return weather, air, traffic, errors
 
-@st.cache_data(ttl=86400, show_spinner=False)
-def fetch_osm_city_boundary(city: str) -> dict:
-    """Fetch a named city's available administrative boundary from OSM/Nominatim."""
-    url = "https://nominatim.openstreetmap.org/search"
-    params = {
-        "city": city,
-        "state": "Gujarat" if city in ("Surat", "Ahmedabad", "Vadodara", "Rajkot", "Navsari") else "",
-        "country": "India",
-        "format": "jsonv2",
-        "polygon_geojson": 1,
-        "limit": 1,
-        "addressdetails": 1,
+
+def _weather_description(code):
+    descriptions = {
+        0: "Clear sky", 1: "Mainly clear", 2: "Partly cloudy", 3: "Overcast",
+        45: "Fog", 48: "Depositing rime fog", 51: "Light drizzle",
+        53: "Moderate drizzle", 55: "Dense drizzle", 56: "Freezing drizzle",
+        57: "Dense freezing drizzle", 61: "Slight rain", 63: "Moderate rain",
+        65: "Heavy rain", 66: "Freezing rain", 67: "Heavy freezing rain",
+        71: "Slight snow", 73: "Moderate snow", 75: "Heavy snow",
+        77: "Snow grains", 80: "Rain showers", 81: "Moderate rain showers",
+        82: "Violent rain showers", 85: "Snow showers", 86: "Heavy snow showers",
+        95: "Thunderstorm", 96: "Thunderstorm with hail", 99: "Thunderstorm with hail",
     }
-    response = requests.get(
-        url,
-        params=params,
-        headers={"User-Agent": "NEXUS-CITY-AI/1.0 (educational city mapping project)"},
-        timeout=20,
+    return descriptions.get(code, "Condition unavailable")
+
+
+def _aqi_label(value):
+    if value is None:
+        return "Unavailable"
+    if value <= 50:
+        return "Good"
+    if value <= 100:
+        return "Moderate"
+    if value <= 150:
+        return "Unhealthy for sensitive groups"
+    if value <= 200:
+        return "Unhealthy"
+    if value <= 300:
+        return "Very unhealthy"
+    return "Hazardous"
+
+
+def _metric_value(value, suffix=""):
+    return f"{value}{suffix}" if value is not None else "Unavailable"
+
+
+def render_weather_dashboard(city, weather, air):
+    st.markdown(
+        f"""
+        <div class="nexus-hero">
+          <div class="nexus-kicker">NEXUS LIVE WEATHER INTELLIGENCE</div>
+          <div class="nexus-heading">{city}</div>
+          <div class="nexus-subheading">Current conditions and forecast from live public APIs</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
     )
-    response.raise_for_status()
-    results = response.json()
-    if not results:
-        raise ValueError(f"No OpenStreetMap boundary result found for {city}.")
-    item = results[0]
-    geometry = item.get("geojson")
-    if not geometry or geometry.get("type") not in ("Polygon", "MultiPolygon"):
-        raise ValueError("OpenStreetMap returned a place result but no polygon boundary.")
-    return {
-        "geojson": geometry,
-        "display_name": item.get("display_name", city),
-        "bbox": [float(v) for v in item.get("boundingbox", [])],
-        "osm_type": item.get("osm_type"),
-        "osm_id": item.get("osm_id"),
-        "source": "OpenStreetMap Nominatim",
-    }
+    current = weather.get("current", {})
+    if not current:
+        st.error("Live weather is unavailable from Open-Meteo. Please refresh or try another city.")
+        return
 
+    temp = current.get("temperature_2m")
+    feels = current.get("apparent_temperature")
+    code = current.get("weather_code")
+    desc = _weather_description(code)
+    aqi = air.get("current", {}).get("us_aqi") if air else None
 
-@st.cache_data(ttl=86400, show_spinner=False)
-def fetch_osm_city_features(south: float, north: float, west: float, east: float) -> dict:
-    """Fetch mapped major roads and waterways within the city's OSM bounding box."""
-    query = f"""[out:json][timeout:35];
-(
-  way[highway~\"^(motorway|trunk|primary|secondary|tertiary)$\"]({south},{west},{north},{east});
-  way[waterway~\"^(river|canal|stream)$\"]({south},{west},{north},{east});
-);
-out geom;"""
-    endpoints = [
-        "https://overpass-api.de/api/interpreter",
-        "https://overpass.kumi.systems/api/interpreter",
+    hero_left, hero_right = st.columns([1.15, 1])
+    with hero_left:
+        st.markdown(f'<div class="nexus-temperature">{_metric_value(temp, "°")}</div>', unsafe_allow_html=True)
+        st.markdown(f"### {desc}")
+        st.caption(f"Feels like {_metric_value(feels, ' °C')} · Updated: {current.get('time', 'Unavailable')}")
+    with hero_right:
+        st.metric("🌡️ Feels like", _metric_value(feels, " °C"))
+        st.metric("🍃 US Air Quality Index", _metric_value(aqi))
+        st.caption(_aqi_label(aqi))
+
+    st.markdown("### Current conditions")
+    values = [
+        ("Humidity", current.get("relative_humidity_2m"), "%"),
+        ("Wind", current.get("wind_speed_10m"), " km/h"),
+        ("Wind direction", current.get("wind_direction_10m"), "°"),
+        ("Wind gusts", current.get("wind_gusts_10m"), " km/h"),
+        ("Cloud cover", current.get("cloud_cover"), "%"),
+        ("Pressure", current.get("pressure_msl"), " hPa"),
+        ("Precipitation", current.get("precipitation"), " mm"),
+        ("Rain", current.get("rain"), " mm"),
     ]
-    last_error = None
-    for endpoint in endpoints:
-        try:
-            response = requests.post(endpoint, data={"data": query}, timeout=50,
-                                     headers={"User-Agent": "NEXUS-CITY-AI/1.0"})
-            response.raise_for_status()
-            payload = response.json()
-            roads, waterways = [], []
-            for element in payload.get("elements", []):
-                points = element.get("geometry", [])
-                if len(points) < 2:
-                    continue
-                coordinates = [[point["lon"], point["lat"]] for point in points]
-                tags = element.get("tags", {})
-                feature = {
-                    "type": "Feature",
-                    "properties": {
-                        "name": tags.get("name", "Unnamed feature"),
-                        "kind": tags.get("highway", tags.get("waterway", "mapped feature")),
-                        "osm_id": element.get("id"),
-                    },
-                    "geometry": {"type": "LineString", "coordinates": coordinates},
-                }
-                if tags.get("highway"):
-                    roads.append(feature)
-                elif tags.get("waterway"):
-                    waterways.append(feature)
-            return {"roads": roads, "waterways": waterways,
-                    "source": "OpenStreetMap contributors", "endpoint": endpoint}
-        except Exception as exc:
-            last_error = exc
-    raise RuntimeError(f"OpenStreetMap road/waterway data unavailable: {str(last_error)[:220]}")
+    cols = st.columns(4)
+    for index, (label, value, suffix) in enumerate(values):
+        cols[index % 4].metric(label, _metric_value(value, suffix))
 
+    if air:
+        aq = air.get("current", {})
+        st.markdown("### Air quality details")
+        a1, a2, a3, a4 = st.columns(4)
+        a1.metric("US AQI", _metric_value(aq.get("us_aqi")))
+        a2.metric("European AQI", _metric_value(aq.get("european_aqi")))
+        a3.metric("PM2.5", _metric_value(aq.get("pm2_5"), " µg/m³"))
+        a4.metric("PM10", _metric_value(aq.get("pm10"), " µg/m³"))
+        st.caption(f"Source: {air.get('source')} · {air.get('observed_at', 'Timestamp unavailable')}")
+    else:
+        st.warning("Air-quality readings are currently unavailable; no substitute values are shown.")
 
-def _render_map(city: str, lat: float, lon: float, weather: dict, air: dict, traffic: dict):
-    """Render real OSM city boundary/feature layers with honest fallbacks."""
-    m = folium.Map(
-        location=[lat, lon], zoom_start=11, control_scale=True,
-        tiles=None, prefer_canvas=True,
+    hourly = weather.get("hourly", {})
+    times = hourly.get("time", [])
+    if times:
+        st.markdown("### Next 24 hours")
+        count = min(24, len(times))
+        frame = pd.DataFrame({
+            "Time": times[:count],
+            "Temperature (°C)": (hourly.get("temperature_2m") or [])[:count],
+            "Feels like (°C)": (hourly.get("apparent_temperature") or [])[:count],
+            "Rain chance (%)": (hourly.get("precipitation_probability") or [])[:count],
+            "Rain (mm)": (hourly.get("precipitation") or [])[:count],
+            "Wind (km/h)": (hourly.get("wind_speed_10m") or [])[:count],
+        })
+        st.dataframe(frame, use_container_width=True, hide_index=True)
+
+    daily = weather.get("daily", {})
+    days = daily.get("time", [])
+    if days:
+        st.markdown("### 7-day forecast")
+        count = min(7, len(days))
+        frame = pd.DataFrame({
+            "Date": days[:count],
+            "Condition code": (daily.get("weather_code") or [])[:count],
+            "Max (°C)": (daily.get("temperature_2m_max") or [])[:count],
+            "Min (°C)": (daily.get("temperature_2m_min") or [])[:count],
+            "Rain chance (%)": (daily.get("precipitation_probability_max") or [])[:count],
+            "Rain total (mm)": (daily.get("precipitation_sum") or [])[:count],
+            "Max wind (km/h)": (daily.get("wind_speed_10m_max") or [])[:count],
+            "UV max": (daily.get("uv_index_max") or [])[:count],
+        })
+        st.dataframe(frame, use_container_width=True, hide_index=True)
+
+    st.caption(
+        f"Weather source: {weather.get('source')} · "
+        f"Timezone: {weather.get('timezone', 'provider default')} · "
+        "Forecasts are provider model outputs, not guaranteed observations."
     )
-    folium.TileLayer(
-        "CartoDB dark_matter", name="Dark premium basemap", control=True,
-        show=True, attr="© OpenStreetMap contributors © CARTO",
-    ).add_to(m)
-    folium.TileLayer(
-        "OpenStreetMap", name="Street map", control=True, show=False,
-    ).add_to(m)
 
-    boundary_ok = False
-    roads_count = waterways_count = 0
-    data_errors = []
-    try:
-        boundary = fetch_osm_city_boundary(city)
-        folium.GeoJson(
-            boundary["geojson"],
-            name=f"{city} administrative boundary",
-            style_function=lambda _feature: {
-                "color": "#35C8FF", "weight": 3, "fillColor": "#168BCE",
-                "fillOpacity": 0.10, "opacity": 0.95,
-            },
-            tooltip=folium.Tooltip(f"{city} · OpenStreetMap boundary"),
-        ).add_to(m)
-        boundary_ok = True
-        # Use the returned boundary bbox (Nominatim order: south, north, west, east).
-        if len(boundary.get("bbox", [])) == 4:
-            south, north, west, east = boundary["bbox"]
-        else:
-            south, west = lat - 0.12, lon - 0.12
-            north, east = lat + 0.12, lon + 0.12
-        # Guard against unusually large administrative areas and huge Overpass requests.
-        if (north - south) > 0.8 or (east - west) > 0.8:
-            south, north = max(south, lat - 0.18), min(north, lat + 0.18)
-            west, east = max(west, lon - 0.18), min(east, lon + 0.18)
-        features = fetch_osm_city_features(south, north, west, east)
-        if features["roads"]:
-            roads_count = len(features["roads"])
-            folium.GeoJson(
-                {"type": "FeatureCollection", "features": features["roads"]},
-                name="Major road network",
-                style_function=lambda _feature: {"color": "#FFB454", "weight": 2.2, "opacity": 0.85},
-                tooltip=folium.GeoJsonTooltip(fields=["name", "kind"], aliases=["Road", "Class"]),
-            ).add_to(m)
-        if features["waterways"]:
-            waterways_count = len(features["waterways"])
-            folium.GeoJson(
-                {"type": "FeatureCollection", "features": features["waterways"]},
-                name="Mapped rivers and waterways",
-                style_function=lambda _feature: {"color": "#32BFFF", "weight": 3, "opacity": 0.9},
-                tooltip=folium.GeoJsonTooltip(fields=["name", "kind"], aliases=["Waterway", "Type"]),
-            ).add_to(m)
-    except Exception as exc:
-        data_errors.append(str(exc))
 
+def _render_map(city, lat, lon, traffic):
+    map_object = folium.Map(location=[lat, lon], zoom_start=12, control_scale=True)
     folium.Marker(
         [lat, lon],
-        tooltip=f"{city} city reference coordinate",
-        popup=(f"<b>{city}</b><br>Reference coordinate: {lat:.5f}, {lon:.5f}<br>"
-               "Weather and air-quality values are API grid-point estimates, not readings from a physical sensor."),
+        tooltip=f"{city} selected reference coordinate",
+        popup=f"{city}<br>Reference coordinate only; not a full city GIS model.",
         icon=folium.Icon(color="blue", icon="info-sign"),
-    ).add_to(m)
-
+    ).add_to(map_object)
     if traffic.get("available"):
+        speed = traffic.get("current_speed_kmh")
         folium.CircleMarker(
-            [lat, lon], radius=9, color="#FF6B35", fill=True,
-            fill_color="#FF6B35", fill_opacity=0.65,
-            tooltip=(f"TomTom traffic query point · current speed: "
-                     f"{traffic.get('current_speed_kmh')} km/h"),
-        ).add_to(m)
+            [lat, lon], radius=11, color="#f97316", fill=True,
+            fill_opacity=0.35, tooltip=f"TomTom speed: {speed} km/h",
+        ).add_to(map_object)
+    st_folium(map_object, use_container_width=True, height=420, key=f"nexus_map_{city}")
+    st.caption("Map pin is a selected city coordinate. It is not a verified city boundary or sensor network.")
 
-    folium.LayerControl(collapsed=False, position="topright").add_to(m)
-    if boundary_ok:
-        m.fit_bounds(m.get_bounds())
-    else:
-        m.location = [lat, lon]
-        m.zoom_start = 11
 
-    st_folium(m, use_container_width=True, height=540, key=f"nexus_twin_{city}")
-
-    status_cols = st.columns(3)
-    status_cols[0].metric("City boundary", "Loaded" if boundary_ok else "Unavailable")
-    status_cols[1].metric("Major road features", f"{roads_count:,}")
-    status_cols[2].metric("Waterway features", f"{waterways_count:,}")
-    st.caption(
-        "Map layers: OpenStreetMap administrative boundary, mapped major roads and waterways. "
-        "Basemap © OpenStreetMap contributors / CARTO. Feature coverage and completeness vary."
+def render_digital_twin(city, lat, lon, weather, air, traffic):
+    st.subheader("🛰️ City Digital Twin AI")
+    st.write(
+        "A live city reference snapshot combining available weather, air-quality and traffic feeds. "
+        "The current map uses one city coordinate, not a full municipal digital twin."
     )
-    if data_errors:
-        with st.expander("Map data limitations / source errors", expanded=not boundary_ok):
-            for error in data_errors:
-                st.warning(error)
-    if not boundary_ok:
-        st.info("Showing the city reference coordinate only because the city boundary service did not return usable geometry. Try Refresh live data later.")
+    _render_map(city, lat, lon, traffic)
+    current = weather.get("current", {})
+    aq = air.get("current", {})
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Temperature", _metric_value(current.get("temperature_2m"), " °C"))
+    c2.metric("US AQI", _metric_value(aq.get("us_aqi")))
+    c3.metric(
+        "Traffic speed",
+        _metric_value(traffic.get("current_speed_kmh"), " km/h")
+        if traffic.get("available") else "Unavailable",
+    )
+    with st.expander("View provider data"):
+        st.json({"weather": weather, "air_quality": air, "traffic": traffic})
+
+
+def render_traffic_weather(city, weather, traffic):
+    st.subheader("🚦 Traffic + Weather Intelligence")
+    st.caption(f"Selected location: {city}")
+    current = weather.get("current", {})
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Rain now", _metric_value(current.get("rain"), " mm"))
+    c2.metric("Wind", _metric_value(current.get("wind_speed_10m"), " km/h"))
+    c3.metric(
+        "Traffic speed",
+        _metric_value(traffic.get("current_speed_kmh"), " km/h")
+        if traffic.get("available") else "Unavailable",
+    )
+    if traffic.get("available"):
+        speed = traffic.get("current_speed_kmh")
+        free = traffic.get("free_flow_speed_kmh")
+        if isinstance(speed, (int, float)) and isinstance(free, (int, float)) and free > 0:
+            ratio = max(0.0, min(1.0, speed / free))
+            st.progress(ratio)
+            st.caption(
+                f"Observed speed is {ratio:.0%} of free-flow speed at the queried point. "
+                "This is not a citywide congestion score."
+            )
+        st.json(traffic)
+    else:
+        st.warning(traffic.get("reason", "Traffic data is unavailable."))
+
+    hourly = weather.get("hourly", {})
+    times = hourly.get("time", [])
+    if times:
+        st.markdown("### Weather outlook — next 24 hours")
+        count = min(24, len(times))
+        frame = pd.DataFrame({
+            "Time": times[:count],
+            "Rain probability (%)": (hourly.get("precipitation_probability") or [])[:count],
+            "Precipitation (mm)": (hourly.get("precipitation") or [])[:count],
+            "Wind (km/h)": (hourly.get("wind_speed_10m") or [])[:count],
+        })
+        st.dataframe(frame, use_container_width=True, hide_index=True)
+
 
 def _city_context(city, weather, air, traffic, extra=""):
     return {
         "city": city,
-        "data_timestamp": datetime.now().astimezone().isoformat(timespec="minutes"),
-        "weather": weather or "Unavailable",
-        "air_quality": air or "Unavailable",
-        "traffic": traffic or "Unavailable",
-        "user_context": extra or "No additional city-specific context supplied."
+        "retrieved_at": datetime.now().astimezone().isoformat(timespec="minutes"),
+        "weather_provider_data": weather or "Unavailable",
+        "air_quality_provider_data": air or "Unavailable",
+        "traffic_provider_data": traffic or "Unavailable",
+        "user_context": extra or "No additional city-specific context supplied.",
     }
 
-def render_digital_twin(city, lat, lon, weather, air, traffic):
-    st.subheader("🛰️ City Digital Twin")
-    st.write("Interactive city map using available OpenStreetMap boundary, major-road and waterway data, alongside live weather and air-quality API context. Layer coverage depends on mapped source data.")
-    _render_map(city, lat, lon, weather, air, traffic)
-    c1, c2, c3 = st.columns(3)
-    c1.metric("Temperature", f"{weather.get('temperature_c')} °C" if weather.get("temperature_c") is not None else "Unavailable")
-    c2.metric("US AQI", str(air.get("us_aqi", "Unavailable")))
-    c3.metric("Traffic speed", f"{traffic.get('current_speed_kmh')} km/h" if traffic.get("available") else "Unavailable")
-    with st.expander("View raw source data"):
-        st.json({"weather": weather, "air_quality": air, "traffic": traffic})
-
-def render_traffic_weather(city, weather, traffic):
-    st.subheader("🚦 Smart Traffic + Weather Intelligence")
-    st.write("Combines current weather observations/forecast with a TomTom traffic-flow point when the API key and local coverage are available.")
-    c1, c2, c3 = st.columns(3)
-    rain = weather.get("rain_mm")
-    c1.metric("Current rain", f"{rain} mm" if rain is not None else "Unavailable")
-    c2.metric("Wind", f"{weather.get('wind_kmh')} km/h" if weather.get("wind_kmh") is not None else "Unavailable")
-    c3.metric("Traffic speed", f"{traffic.get('current_speed_kmh')} km/h" if traffic.get("available") else "Unavailable")
-    if traffic.get("available"):
-        speed, free = traffic.get("current_speed_kmh"), traffic.get("free_flow_speed_kmh")
-        if isinstance(speed, (int, float)) and isinstance(free, (int, float)) and free > 0:
-            ratio = speed / free
-            st.progress(max(0.0, min(1.0, ratio)))
-            st.caption(f"Observed speed is {ratio:.0%} of TomTom free-flow speed at the queried point. This is a point-level indicator, not a citywide congestion score.")
-        st.json(traffic)
-    else:
-        st.warning(traffic.get("reason", "Traffic data unavailable."))
-    st.markdown("**Weather outlook (next available forecast hours)**")
-    probs = weather.get("hourly_rain_probability") or []
-    amounts = weather.get("hourly_precipitation_mm") or []
-    if probs:
-        df = pd.DataFrame({"Forecast hour index": range(1, len(probs)+1),
-                           "Rain probability (%)": probs,
-                           "Precipitation (mm)": amounts[:len(probs)]})
-        st.dataframe(df, use_container_width=True, hide_index=True)
-    st.caption("Do not interpret weather as the cause of traffic unless historical observations support that relationship.")
 
 def render_what_if(city, weather, traffic):
     st.subheader("🔮 What-If City Simulator")
-    st.info("This is a scenario exploration tool. The index below is a transparent user-input scenario indicator, not a calibrated real-world forecast.")
+    st.info(
+        "Explore hypothetical changes. Outputs are qualitative scenario analysis, "
+        "not calibrated real-world forecasts."
+    )
     a, b, c = st.columns(3)
     rain_change = a.slider("Rainfall scenario change (%)", -50, 200, 30, 5, key="nexus_wi_rain")
     traffic_change = b.slider("Traffic demand change (%)", -50, 150, 20, 5, key="nexus_wi_traffic")
     temperature_change = c.slider("Temperature change (°C)", -10, 15, 2, 1, key="nexus_wi_temp")
+    current = weather.get("current", {})
     baseline_speed = traffic.get("current_speed_kmh") if traffic.get("available") else None
     st.markdown("#### Scenario assumptions")
     st.write({
         "Selected city": city,
-        "Current observed rain (mm)": weather.get("rain_mm", "Unavailable"),
-        "Current traffic speed (km/h)": baseline_speed if baseline_speed is not None else "Unavailable",
-        "Scenario rainfall change (%)": rain_change,
-        "Scenario traffic demand change (%)": traffic_change,
-        "Scenario temperature change (°C)": temperature_change
+        "Observed rain (mm)": current.get("rain", "Unavailable"),
+        "Observed temperature (°C)": current.get("temperature_2m", "Unavailable"),
+        "Traffic speed (km/h)": baseline_speed if baseline_speed is not None else "Unavailable",
+        "Rainfall scenario change (%)": rain_change,
+        "Traffic demand scenario change (%)": traffic_change,
+        "Temperature scenario change (°C)": temperature_change,
     })
-    scenario = (
-        f"City: {city}. Current weather: {weather}. Current traffic snapshot: {traffic}. "
-        f"User scenario: rainfall changes by {rain_change}%, traffic demand changes by "
-        f"{traffic_change}%, temperature changes by {temperature_change}°C. "
-        "Explain plausible consequences, dependencies, uncertainty, data needed to validate, "
-        "and low-risk response options. Do not claim a numerical prediction."
+    prompt = (
+        f"City: {city}. Current provider weather: {weather}. Current traffic snapshot: {traffic}. "
+        f"Hypothetical scenario: rainfall {rain_change}%, traffic demand {traffic_change}%, "
+        f"temperature {temperature_change}°C. Explain possible impact pathways, uncertainties, "
+        "additional data needed, and low-risk response options. Do not invent numerical forecasts."
     )
-    if st.button("Analyse this scenario with NEXUS AI", type="primary", key="nexus_run_whatif"):
-        with st.spinner("Groq AI is analysing the scenario..."):
+    if st.button("Analyse scenario with NEXUS AI", type="primary", key="nexus_run_whatif"):
+        with st.spinner("Analysing scenario..."):
             try:
-                answer = groq_generate(
-                    scenario,
-                    "You are NEXUS What-If City Simulator. Provide: 1) scenario summary, "
-                    "2) likely impact pathways, 3) which areas/data would need checking, "
-                    "4) practical response options, 5) uncertainty and what is not known. "
-                    "Do not fabricate quantitative predictions or claim this is an official alert."
-                )
-                st.markdown(answer)
+                st.markdown(groq_generate(
+                    prompt,
+                    "You are an evidence-led urban scenario analyst. Distinguish observations, "
+                    "assumptions and hypotheses. Do not claim official alerts or calibrated predictions.",
+                ))
             except Exception as exc:
                 st.error(str(exc))
 
+
 def render_solution_studio(city, weather, air, traffic):
-    st.subheader("💡 AI Innovation & Solution Blueprint Studio")
-    st.write("This is the innovation layer: NEXUS identifies a city challenge, proposes original solution directions, and turns a selected direction into an implementation blueprint.")
-    issue = st.text_area(
-        "Describe the city problem (or leave blank to analyse the available live data)",
-        placeholder="Example: recurring peak-hour congestion near a busy junction during rainy weather...",
-        height=110,
-        key="nexus_problem_input"
+    st.subheader("💡 AI Innovation Studio")
+    st.write(
+        "Generate a city-problem proposal and implementation blueprint grounded in the available "
+        "provider data. Any inferred issue must be labelled as a hypothesis."
     )
-    priority = st.selectbox("Primary goal", [
-        "Reduce congestion", "Improve flood preparedness", "Improve air quality",
-        "Reduce urban heat", "Improve public transport", "Improve emergency accessibility",
-        "Improve energy/water efficiency", "Inclusive public-space planning"
-    ])
+    issue = st.text_area(
+        "Describe the city problem (optional)",
+        placeholder="Example: recurring congestion near a junction during rainy weather...",
+        height=100,
+        key="nexus_problem_input",
+    )
+    priority = st.selectbox(
+        "Primary goal",
+        [
+            "Reduce congestion", "Improve flood preparedness", "Improve air quality",
+            "Reduce urban heat", "Improve public transport",
+            "Improve emergency accessibility", "Improve energy/water efficiency",
+            "Inclusive public-space planning",
+        ],
+    )
     constraints = st.text_area(
         "Known constraints (optional)",
-        placeholder="Example: limited budget, existing roads cannot be widened, schools nearby...",
+        placeholder="Example: limited budget, existing roads cannot be widened...",
         height=75,
-        key="nexus_constraints"
+        key="nexus_constraints",
     )
-    if st.button("Generate innovative city solutions", type="primary", key="nexus_ideas"):
+    if st.button("Generate city solutions", type="primary", key="nexus_ideas"):
         context = _city_context(city, weather, air, traffic, issue)
         prompt = f"""
 Create a grounded innovation proposal for this city context:
 {context}
 Priority: {priority}
-User-provided problem: {issue or 'Infer possible challenges only from supplied live data; clearly mark them as hypotheses.'}
+User-provided problem: {issue or 'No problem supplied. Only infer hypotheses from provider data.'}
 Constraints: {constraints or 'Not supplied.'}
 
-Return these sections:
-1. Evidence snapshot: facts actually present in the supplied data; explicitly list missing data.
-2. Problem statement: distinguish confirmed issue from hypothesis.
-3. Root-cause tree: likely causes and how each would be verified.
-4. Five differentiated innovation ideas. For each: novelty angle, mechanism, data needed, feasibility, possible downside.
-5. Recommend one pilot idea and explain why.
-6. Complete solution architecture: data inputs -> processing -> AI/model -> user interface -> human review -> feedback loop.
-7. Implementation roadmap: prototype, pilot, evaluation, scale-up.
-8. Resources: software, APIs/sensors/data, people/roles; do not invent vendor commitments.
-9. Impact metrics: measurable KPIs and how to measure baseline vs after.
-10. Risks, privacy, fairness, accessibility, safety and fallback if APIs fail.
-11. A 90-second judge demonstration script.
-Do not claim world-first novelty. Explain what literature/competitor research would be needed to substantiate novelty. Do not invent budgets, accuracy, city statistics, or official endorsements.
+Return:
+1. Evidence snapshot and missing data.
+2. Confirmed problem vs hypothesis.
+3. Root-cause tree and how to verify each cause.
+4. Five differentiated solution ideas with mechanism, novelty angle, data needs and risks.
+5. Recommended pilot and rationale.
+6. Architecture: data -> processing -> AI/model -> interface -> human review -> feedback.
+7. Prototype, pilot, evaluation and scale-up roadmap.
+8. Required APIs, datasets, people and permissions.
+9. Measurable impact KPIs and baseline method.
+10. Privacy, fairness, accessibility, safety and API-failure fallback.
+11. A 90-second project-judge demonstration script.
+
+Do not claim world-first novelty, invent budgets, accuracy, city statistics or official approvals.
+Clearly distinguish measured provider values from assumptions.
 """
-        with st.spinner("Groq AI is designing city-specific solution ideas..."):
+        with st.spinner("Generating evidence-led solution ideas..."):
             try:
                 st.session_state["nexus_idea_result"] = groq_generate(prompt)
                 st.session_state["nexus_idea_context"] = context
             except Exception as exc:
                 st.error(str(exc))
+
     if st.session_state.get("nexus_idea_result"):
         st.markdown("---")
         st.markdown(st.session_state["nexus_idea_result"])
@@ -487,96 +559,57 @@ Do not claim world-first novelty. Explain what literature/competitor research wo
             "Download solution blueprint (.md)",
             data=st.session_state["nexus_idea_result"],
             file_name=f"NEXUS_{city.replace(' ', '_')}_solution_blueprint.md",
-            mime="text/markdown"
+            mime="text/markdown",
         )
-        st.markdown("#### Turn an idea into an implementation plan")
         selected_idea = st.text_area(
-            "Paste the idea you want to develop",
-            placeholder="Paste one of the ideas from the proposal...",
+            "Select an idea to expand into an implementation plan",
             height=90,
-            key="nexus_selected_idea"
+            key="nexus_selected_idea",
         )
-        if st.button("Build detailed implementation plan", key="nexus_blueprint"):
+        if st.button("Build implementation plan", key="nexus_blueprint"):
             prompt = f"""
-For NEXUS CITY AI in {city}, turn this selected idea into an implementable software prototype plan:
+For NEXUS CITY AI in {city}, turn this selected idea into a practical prototype plan:
 {selected_idea}
 Available live context: {st.session_state.get('nexus_idea_context', {})}
-Provide: exact user journey; module boundaries; data schema; API/data source requirements;
-Python/Streamlit file structure; functions and inputs/outputs; validation tests; failure handling;
-privacy/security; pilot protocol; evaluation metrics; and a realistic staged build plan.
-Separate features that can be built now from those needing external city data, sensors, permissions,
-or field partnerships. Do not pretend to deploy actions into real city infrastructure.
+Provide user journey, modules, data schema, API needs, Python/Streamlit file structure,
+validation tests, failure handling, privacy, pilot protocol and evaluation metrics.
+Separate what can be built now from what requires city datasets, sensors or permissions.
+Do not pretend to deploy actions into real city infrastructure.
 """
-            with st.spinner("Building the detailed implementation blueprint..."):
+            with st.spinner("Building implementation plan..."):
                 try:
                     st.markdown(groq_generate(prompt))
                 except Exception as exc:
                     st.error(str(exc))
 
 
-def render_innovation_center(active_page: str):
-    """Render one selected feature as its own standalone dashboard page."""
-    page_titles = {
-        "🛰️ City Digital Twin AI": "🛰️ City Digital Twin AI",
-        "🚦 Traffic + Weather Intelligence": "🚦 Traffic + Weather Intelligence",
-        "🔮 What-If City Simulator": "🔮 What-If City Simulator",
-        "💡 AI Innovation Studio": "💡 AI Innovation Studio",
-    }
+def render_innovation_center(active_page, selected_city, selected_coords):
+    """Render the selected page while sharing one city and one sidebar."""
+    city = selected_city
+    lat, lon = selected_coords
 
-    st.title(page_titles.get(active_page, "NEXUS CITY INTELLIGENCE AI"))
-    st.caption("Independent feature dashboard · Shared city data sources")
-
-    city = st.selectbox(
-        "Select city",
-        list(CITY_COORDS.keys()),
-        index=0,
-        key=f"nexus_city_{active_page}",
-    )
-    lat, lon = CITY_COORDS[city]
-
-    refresh_col, status_col = st.columns([1, 3])
-    with refresh_col:
-        if st.button("↻ Refresh live data", key=f"nexus_refresh_{active_page}", type="primary"):
-            st.cache_data.clear()
-            st.rerun()
-
-    with st.spinner(f"Fetching available live data for {city}..."):
-        lat, lon, weather, air, traffic, errors = _get_city_data(city)
+    with st.spinner(f"Retrieving live provider data for {city}..."):
+        weather, air, traffic, errors = _fetch_city_bundle(lat, lon)
 
     checked_at = datetime.now().astimezone().strftime("%d %b %Y, %I:%M %p %Z")
-    with status_col:
-        st.caption(f"Reference coordinates: {lat:.4f}, {lon:.4f} · Checked: {checked_at}")
+    st.caption(f"📍 {city} · Coordinates: {lat:.4f}, {lon:.4f} · Checked: {checked_at}")
 
-    source_cols = st.columns(3)
-    source_cols[0].metric(
-        "Weather source", "Live" if weather else "Unavailable",
-        help="Open-Meteo current conditions and forecast; cached for up to 5 minutes.",
-    )
-    source_cols[1].metric(
-        "Air quality source", "Live" if air else "Unavailable",
-        help="Open-Meteo Air Quality API; cached for up to 5 minutes.",
-    )
-    source_cols[2].metric(
-        "Traffic source", "Live" if traffic.get("available") else "Unavailable",
-        help="TomTom Traffic Flow point data; requires TOMTOM_API_KEY and local coverage.",
+    status = st.columns(3)
+    status[0].metric("Weather API", "Live" if weather else "Unavailable")
+    status[1].metric("Air quality API", "Live" if air else "Unavailable")
+    status[2].metric(
+        "Traffic API",
+        "Live" if traffic.get("available") else "Unavailable",
     )
 
     if errors:
-        with st.expander("Data source warnings", expanded=True):
+        with st.expander("Live data source warnings", expanded=True):
             for error in errors:
                 st.warning(error)
 
-    if not _secret("GROQ_API_KEY") and active_page in (
-        "🔮 What-If City Simulator", "💡 AI Innovation Studio"
-    ):
-        st.warning(
-            "Groq AI is not configured. Add GROQ_API_KEY in Streamlit Cloud → "
-            "App settings → Secrets to enable AI analysis and solution generation."
-        )
-
-    st.markdown("---")
-
-    if active_page == "🛰️ City Digital Twin AI":
+    if active_page == "🌤️ Live Weather Dashboard":
+        render_weather_dashboard(city, weather, air)
+    elif active_page == "🛰️ City Digital Twin AI":
         render_digital_twin(city, lat, lon, weather, air, traffic)
     elif active_page == "🚦 Traffic + Weather Intelligence":
         render_traffic_weather(city, weather, traffic)
@@ -585,11 +618,11 @@ def render_innovation_center(active_page: str):
     elif active_page == "💡 AI Innovation Studio":
         render_solution_studio(city, weather, air, traffic)
     else:
-        st.error("Unknown feature selected. Please choose a feature from the sidebar.")
+        st.error("Unknown page. Please choose a page from the sidebar.")
 
     st.markdown("---")
     st.caption(
-        "Data note: live API data is displayed only when the source returns it. "
-        "AI-generated content is advisory, not an official city alert. "
-        "Scenario analysis is exploratory unless validated against city-specific historical data."
+        "Data integrity: only returned provider values are displayed. "
+        "A missing reading remains unavailable. AI analysis is advisory and "
+        "scenario exploration is not an official city alert."
     )

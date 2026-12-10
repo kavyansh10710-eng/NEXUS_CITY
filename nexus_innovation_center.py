@@ -350,25 +350,29 @@ or field partnerships. Do not pretend to deploy actions into real city infrastru
                     st.error(str(exc))
 
 
-def render_innovation_center():
-    """Render all innovation capabilities inside one unified dashboard."""
-    st.title("🌐 NEXUS CITY INTELLIGENCE AI")
-    st.caption(
-        "One connected workspace: live city signals → analysis → scenario exploration "
-        "→ AI-generated solution blueprints."
-    )
+def render_innovation_center(active_page: str):
+    """Render one selected feature as its own standalone dashboard page."""
+    page_titles = {
+        "🛰️ City Digital Twin AI": "🛰️ City Digital Twin AI",
+        "🚦 Traffic + Weather Intelligence": "🚦 Traffic + Weather Intelligence",
+        "🔮 What-If City Simulator": "🔮 What-If City Simulator",
+        "💡 AI Innovation Studio": "💡 AI Innovation Studio",
+    }
+
+    st.title(page_titles.get(active_page, "NEXUS CITY INTELLIGENCE AI"))
+    st.caption("Independent feature dashboard · Shared city data sources")
 
     city = st.selectbox(
         "Select city",
         list(CITY_COORDS.keys()),
         index=0,
-        key="nexus_innovation_city"
+        key=f"nexus_city_{active_page}",
     )
     lat, lon = CITY_COORDS[city]
 
     refresh_col, status_col = st.columns([1, 3])
     with refresh_col:
-        if st.button("↻ Refresh live data", key="nexus_refresh_live", type="primary"):
+        if st.button("↻ Refresh live data", key=f"nexus_refresh_{active_page}", type="primary"):
             st.cache_data.clear()
             st.rerun()
 
@@ -377,27 +381,20 @@ def render_innovation_center():
 
     checked_at = datetime.now().astimezone().strftime("%d %b %Y, %I:%M %p %Z")
     with status_col:
-        st.caption(
-            f"Reference coordinates: {lat:.4f}, {lon:.4f} · "
-            f"Dashboard checked: {checked_at}"
-        )
+        st.caption(f"Reference coordinates: {lat:.4f}, {lon:.4f} · Checked: {checked_at}")
 
-    # Clear source status so unavailable services are never represented as live.
     source_cols = st.columns(3)
     source_cols[0].metric(
-        "Weather source",
-        "Live" if weather else "Unavailable",
-        help="Open-Meteo forecast/current conditions. Cached for up to 5 minutes."
+        "Weather source", "Live" if weather else "Unavailable",
+        help="Open-Meteo current conditions and forecast; cached for up to 5 minutes.",
     )
     source_cols[1].metric(
-        "Air quality source",
-        "Live" if air else "Unavailable",
-        help="Open-Meteo Air Quality API. Cached for up to 5 minutes."
+        "Air quality source", "Live" if air else "Unavailable",
+        help="Open-Meteo Air Quality API; cached for up to 5 minutes.",
     )
     source_cols[2].metric(
-        "Traffic source",
-        "Live" if traffic.get("available") else "Unavailable",
-        help="TomTom Traffic Flow point data. Requires TOMTOM_API_KEY and coverage."
+        "Traffic source", "Live" if traffic.get("available") else "Unavailable",
+        help="TomTom Traffic Flow point data; requires TOMTOM_API_KEY and local coverage.",
     )
 
     if errors:
@@ -405,41 +402,30 @@ def render_innovation_center():
             for error in errors:
                 st.warning(error)
 
-    if not _secret("GROQ_API_KEY"):
+    if not _secret("GROQ_API_KEY") and active_page in (
+        "🔮 What-If City Simulator", "💡 AI Innovation Studio"
+    ):
         st.warning(
             "Groq AI is not configured. Add GROQ_API_KEY in Streamlit Cloud → "
             "App settings → Secrets to enable AI analysis and solution generation."
         )
 
     st.markdown("---")
-    st.subheader("Connected City Intelligence Workspace")
-    st.caption(
-        "All four capabilities are inside this single dashboard. "
-        "The tabs share the same selected city and fetched data."
-    )
 
-    twin_tab, traffic_tab, simulator_tab, studio_tab = st.tabs([
-        "🛰️ City Digital Twin",
-        "🚦 Traffic + Weather",
-        "🔮 What-If Simulator",
-        "💡 AI Innovation Studio",
-    ])
-
-    with twin_tab:
+    if active_page == "🛰️ City Digital Twin AI":
         render_digital_twin(city, lat, lon, weather, air, traffic)
-
-    with traffic_tab:
+    elif active_page == "🚦 Traffic + Weather Intelligence":
         render_traffic_weather(city, weather, traffic)
-
-    with simulator_tab:
+    elif active_page == "🔮 What-If City Simulator":
         render_what_if(city, weather, traffic)
-
-    with studio_tab:
+    elif active_page == "💡 AI Innovation Studio":
         render_solution_studio(city, weather, air, traffic)
+    else:
+        st.error("Unknown feature selected. Please choose a feature from the sidebar.")
 
     st.markdown("---")
     st.caption(
-        "Data note: live API observations are shown only when the source returns data. "
-        "AI-generated explanations are suggestions, not official city alerts. "
+        "Data note: live API data is displayed only when the source returns it. "
+        "AI-generated content is advisory, not an official city alert. "
         "Scenario analysis is exploratory unless validated against city-specific historical data."
     )

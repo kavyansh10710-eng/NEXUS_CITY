@@ -1,7 +1,10 @@
 import streamlit.components.v1 as components
 
 def load_chatbot():
-    chatbot_code = """
+
+    html = """
+    <div id="edge-chat" style="height:600px;"></div>
+
     <link rel="stylesheet"
     href="https://vdk-viber-runtime-prod.bot.botpress.host/edge/webchat.css"/>
 
@@ -13,7 +16,8 @@ def load_chatbot():
       .then(({ webchat }) =>
         VdkEdgeWebchat.mount({
           ...webchat,
-          mode: "bubble",
+          mode: "embed",
+          target: document.getElementById("edge-chat"),
           baseUrl: "https://vdk-viber-runtime-prod.bot.botpress.host",
           botId: "01e52410-60be-4e5d-8b93-a530339fedc8"
         })
@@ -21,4 +25,4 @@ def load_chatbot():
     </script>
     """
 
-    components.html(chatbot_code, height=0, width=0)
+    components.html(html, height=650)

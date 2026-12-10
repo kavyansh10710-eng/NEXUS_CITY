@@ -12,36 +12,28 @@ st.set_page_config(
     layout="wide"
 )
 
-import streamlit as st
 import streamlit.components.v1 as components
 
-with st.sidebar:
-    st.markdown("### 🤖 NEXUS AI Assistant")
+chatbot_code = """
+<link rel="stylesheet" href="https://vdk-viber-runtime-prod.bot.botpress.host/edge/webchat.css" />
 
-    chatbot_html = """
-    <div id="edge-chat" style="height:600px;width:100%;"></div>
+<script src="https://vdk-viber-runtime-prod.bot.botpress.host/edge/webchat.js"></script>
 
-    <link rel="stylesheet"
-    href="https://vdk-viber-runtime-prod.bot.botpress.host/edge/webchat.css"/>
+<script>
+fetch("https://vdk-viber-runtime-prod.bot.botpress.host/edge/bots/01e52410-60be-4e5d-8b93-a530339fedc8/config")
+.then((res) => res.json())
+.then(({ webchat }) =>
+    VdkEdgeWebchat.mount({
+        ...webchat,
+        mode: "bubble",
+        baseUrl: "https://vdk-viber-runtime-prod.bot.botpress.host",
+        botId: "01e52410-60be-4e5d-8b93-a530339fedc8"
+    })
+);
+</script>
+"""
 
-    <script src="https://vdk-viber-runtime-prod.bot.botpress.host/edge/webchat.js"></script>
-
-    <script>
-    fetch("https://vdk-viber-runtime-prod.bot.botpress.host/edge/bots/01e52410-60be-4e5d-8b93-a530339fedc8/config")
-      .then((res) => res.json())
-      .then(({ webchat }) =>
-        VdkEdgeWebchat.mount({
-          ...webchat,
-          mode: "embed",
-          target: document.getElementById("edge-chat"),
-          baseUrl: "https://vdk-viber-runtime-prod.bot.botpress.host",
-          botId: "01e52410-60be-4e5d-8b93-a530339fedc8"
-        })
-      );
-    </script>
-    """
-
-    components.html(chatbot_html, height=650, scrolling=False)
+components.html(chatbot_code, height=0, width=0)
 
 # Keep the existing theme engine; add the NEXUS weather-dashboard styling.
 try:

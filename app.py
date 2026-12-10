@@ -3,6 +3,7 @@ import requests
 import base64
 from logo import show_logo
 from assets.theme import apply_theme
+from nexus_innovation_center import render_innovation_center
 
 # -----------------------------
 # PAGE CONFIG
@@ -88,9 +89,30 @@ set_bg_image("background.png")
 show_logo()
 
 # -----------------------------
-# SIDEBAR
+# SIDEBAR NAVIGATION — NEW INNOVATION MODULES
 # -----------------------------
 st.sidebar.title("🤖 NEXUS ∞")
+st.sidebar.markdown("### Innovation Modules")
+active_module = st.sidebar.radio(
+    "Open module",
+    [
+        "Home",
+        "City Digital Twin AI",
+        "Traffic + Weather Intelligence",
+        "What-If City Simulator",
+        "AI Innovation & Solution Studio",
+    ],
+    key="nexus_main_navigation",
+    label_visibility="collapsed",
+)
+
+if active_module != "Home":
+    render_innovation_center(active_module)
+    st.stop()
+
+# -----------------------------
+# SIDEBAR
+# -----------------------------
 st.sidebar.markdown("---")
 
 st.sidebar.success("🟢 AI Core Online")

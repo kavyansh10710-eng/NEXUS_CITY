@@ -25,6 +25,6 @@ def load_chatbot():
 
     components.html(
         chatbot_html,
-        height=600,
+        height=700 ,
         scrolling=False
     )

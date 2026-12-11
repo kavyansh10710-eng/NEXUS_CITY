@@ -299,37 +299,21 @@ def _metric_value(value, suffix=""):
 
 
 def render_weather_dashboard(city, weather, air):
-st.markdown("### Live Traffic Details")
+    st.markdown(
+        f"""
+        <div class="nexus-hero">
+          <div class="nexus-kicker">NEXUS LIVE WEATHER INTELLIGENCE</div>
+          <div class="nexus-heading">{city}</div>
+          <div class="nexus-subheading">Current conditions and forecast from live public APIs</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    current = weather.get("current", {})
+    if not current:
+        st.error("Live weather is unavailable from Open-Meteo. Please refresh or try another city.")
+        return
 
-c1, c2, c3 = st.columns(3)
-
-c1.metric(
-    "Current Speed",
-    f"{speed} km/h"
-)
-
-c2.metric(
-    "Free Flow Speed",
-    f"{free} km/h"
-)
-
-travel = traffic.get("current_travel_time_sec")
-
-c3.metric(
-    "Travel Time",
-    f"{travel // 60} minutes" if travel else "Unavailable"
-)
-
-st.progress(
-    max(0.0, min(1.0, speed / free)) if free else 0.0
-)
-
-st.caption(
-    f"Data Confidence: {traffic.get('confidence', 0) * 100:.0f}%"
-)
-st.caption(
-    f"Road Closure: {'Yes' if traffic.get('road_closure') else 'No'}"
-)
     temp = current.get("temperature_2m")
     feels = current.get("apparent_temperature")
     code = current.get("weather_code")

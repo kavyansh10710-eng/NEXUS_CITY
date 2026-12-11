@@ -13,7 +13,7 @@ st.set_page_config(
     layout="wide"
 )
 
-set_background()
+
 
 # Keep the existing theme engine; add the NEXUS weather-dashboard styling.
 try:

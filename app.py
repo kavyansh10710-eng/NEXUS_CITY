@@ -2,7 +2,7 @@ import streamlit as st
 from assets.theme import apply_theme
 from nexus_innovation_center import CITY_COORDS, geocode_city, render_innovation_center
 from assets.chatbot import load_chatbot
-
+import base64
 from PIL import Image
 
 favicon = Image.open("assets/favicon.png")
@@ -13,7 +13,37 @@ st.set_page_config(
     layout="wide"
 )
 
+def set_background():
 
+    with open("background.png", "rb") as image_file:
+        encoded = base64.b64encode(
+            image_file.read()
+        ).decode()
+
+    st.markdown(
+        f"""
+        <style>
+
+        .stApp {{
+
+            background:
+            linear-gradient(
+                rgba(5, 8, 22, 0.65),
+                rgba(5, 8, 22, 0.65)
+            ),
+            url("data:image/png;base64,{encoded}");
+
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+
+        }}
+
+        </style>
+        """,
+        unsafe_allow_html=True
+    )
 
 
 # Keep the existing theme engine; add the NEXUS weather-dashboard styling.

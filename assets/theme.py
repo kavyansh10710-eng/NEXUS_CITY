@@ -24,10 +24,11 @@ def apply_theme():
         }
 
         /* Main app: do not replace background.png set by app.py */
-        .stApp {
+       .stApp {
             color: var(--nexus-text);
-            background-color: #071326;
+            background: transparent !important;
         }
+
 
         [data-testid="stAppViewContainer"] {
             background: transparent !important;

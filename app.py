@@ -122,9 +122,6 @@ render_innovation_center(
     selected_coords=coords,
 )
 
-st.markdown("---")
-st.caption(
-    "NEXUS CITY AI · DETECT → PREDICT → DECIDE · "
-    "Live provider data only; unavailable values are never replaced with random readings."
-)
+
+
 load_chatbot()

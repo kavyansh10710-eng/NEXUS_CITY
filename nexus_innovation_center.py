@@ -14,6 +14,7 @@ Traffic is a point-level observation, not a citywide traffic map.
 What-if results are qualitative scenarios, not calibrated predictions.
 """
 import os
+import base64
 from datetime import datetime
 from typing import Optional
 
@@ -206,6 +207,38 @@ def groq_generate(prompt: str, system_prompt: Optional[str] = None) -> str:
     if response.status_code >= 400:
         raise RuntimeError(f"Groq API error {response.status_code}: {response.text[:500]}")
     return response.json()["choices"][0]["message"]["content"]
+
+
+def generate_ai_image(prompt: str) -> bytes:
+    """Generate an image with the OpenAI Images API and return PNG bytes."""
+    key = _secret("OPENAI_API_KEY")
+    if not key:
+        raise RuntimeError(
+            "OPENAI_API_KEY is not configured. Add it in Streamlit Cloud → "
+            "Manage app → Settings → Secrets."
+        )
+
+    response = requests.post(
+        "https://api.openai.com/v1/images/generations",
+        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+        json={
+            "model": _secret("OPENAI_IMAGE_MODEL", "gpt-image-2.6-flare"),
+            "prompt": prompt,
+            "size": "1024x1024",
+            "n": 1,
+            "output_format": "png",
+        },
+        timeout=180,
+    )
+    if response.status_code >= 400:
+        detail = response.text[:700]
+        raise RuntimeError(f"Image API error {response.status_code}: {detail}")
+
+    result = response.json()
+    images = result.get("data") or []
+    if not images or not images[0].get("b64_json"):
+        raise RuntimeError("The image API returned no image. Please try again.")
+    return base64.b64decode(images[0]["b64_json"])
 
 
 def _fetch_city_bundle(lat: float, lon: float):
@@ -466,15 +499,20 @@ def render_what_if(city, weather, traffic):
     current = weather.get("current", {})
     baseline_speed = traffic.get("current_speed_kmh") if traffic.get("available") else None
     st.markdown("#### Scenario assumptions")
-    st.write({
-        "Selected city": city,
-        "Observed rain (mm)": current.get("rain", "Unavailable"),
-        "Observed temperature (°C)": current.get("temperature_2m", "Unavailable"),
-        "Traffic speed (km/h)": baseline_speed if baseline_speed is not None else "Unavailable",
-        "Rainfall scenario change (%)": rain_change,
-        "Traffic demand scenario change (%)": traffic_change,
-        "Temperature scenario change (°C)": temperature_change,
-    })
+    st.caption(f"Selected city: {city} · Values below are observations or user-selected assumptions.")
+
+    observed_cols = st.columns(3)
+    observed_cols[0].metric("Observed rain", _metric_value(current.get("rain"), " mm"))
+    observed_cols[1].metric("Observed temperature", _metric_value(current.get("temperature_2m"), " °C"))
+    observed_cols[2].metric(
+        "Traffic speed",
+        _metric_value(baseline_speed, " km/h"),
+    )
+
+    scenario_cols = st.columns(3)
+    scenario_cols[0].metric("Rainfall change", f"{rain_change:+d}%")
+    scenario_cols[1].metric("Traffic demand change", f"{traffic_change:+d}%")
+    scenario_cols[2].metric("Temperature change", f"{temperature_change:+d} °C")
     prompt = (
         f"City: {city}. Current provider weather: {weather}. Current traffic snapshot: {traffic}. "
         f"Hypothetical scenario: rainfall {rain_change}%, traffic demand {traffic_change}%, "
@@ -499,6 +537,39 @@ def render_solution_studio(city, weather, air, traffic):
         "Generate a city-problem proposal and implementation blueprint grounded in the available "
         "provider data. Any inferred issue must be labelled as a hypothesis."
     )
+
+    st.markdown("### 🎨 AI Image Generator")
+    st.caption("Create a visual concept for your city project. This uses the OpenAI Images API.")
+    image_prompt = st.text_area(
+        "Describe the image you want",
+        placeholder="Example: A futuristic, sustainable smart city in Surat at night, blue neon transit routes, green buildings, realistic architectural visualization, no text.",
+        height=100,
+        key="nexus_image_prompt",
+    )
+    if st.button("Generate image", type="primary", key="nexus_generate_image"):
+        if not image_prompt.strip():
+            st.warning("Please enter an image description first.")
+        else:
+            with st.spinner("Generating your image... This may take a minute."):
+                try:
+                    image_bytes = generate_ai_image(image_prompt.strip())
+                    st.session_state["nexus_generated_image"] = image_bytes
+                    st.success("Image generated successfully.")
+                except Exception as exc:
+                    st.error(str(exc))
+
+    generated_image = st.session_state.get("nexus_generated_image")
+    if generated_image:
+        st.image(generated_image, caption="AI-generated project concept", use_container_width=True)
+        st.download_button(
+            "Download generated image",
+            data=generated_image,
+            file_name="nexus_city_ai_generated.png",
+            mime="image/png",
+            key="nexus_download_generated_image",
+        )
+
+    st.markdown("---")
     issue = st.text_area(
         "Describe the city problem (optional)",
         placeholder="Example: recurring congestion near a junction during rainy weather...",

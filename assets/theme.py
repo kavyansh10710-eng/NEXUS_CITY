@@ -34,6 +34,9 @@ def apply_theme():
             background: transparent !important;
         }
 
+        .main {
+            background: transparent !important;
+        }
         [data-testid="stHeader"] {
             background: rgba(5, 14, 30, 0.45) !important;
         }

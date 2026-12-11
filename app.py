@@ -13,40 +13,7 @@ st.set_page_config(
     layout="wide"
 )
 
-import base64
-
-def set_background():
-
-    with open("assets/background.png", "rb") as f:
-        data = base64.b64encode(
-            f.read()
-        ).decode()
-
-    st.markdown(
-        f"""
-        <style>
-
-        .stApp {{
-            background-image:
-            linear-gradient(
-                rgba(5, 8, 22, 0.55),
-                rgba(5, 8, 22, 0.55)
-            ),
-            url("data:image/png;base64,{data}");
-
-            background-size: cover;
-            background-position: center;
-            background-repeat: no-repeat;
-            background-attachment: fixed;
-        }}
-
-        </style>
-        """,
-        unsafe_allow_html=True
-    )
-
 set_background()
-
 
 # Keep the existing theme engine; add the NEXUS weather-dashboard styling.
 try:

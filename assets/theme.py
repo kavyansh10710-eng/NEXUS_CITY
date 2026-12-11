@@ -1,152 +1,192 @@
 import streamlit as st
+import base64
+
 
 def apply_theme():
 
-    st.markdown("""
-    <style>
+    # Load Background Image
+    with open("background.png", "rb") as f:
+        bg_image = base64.b64encode(f.read()).decode()
 
-    /* Main App */
+    st.markdown(
+        f"""
+        <style>
 
-    .stApp{
-        background: transparent !important;
-        color: white !important;
-    }
+        /* ===========================
+           MAIN BACKGROUND
+        =========================== */
 
-    [data-testid="stAppViewContainer"]{
-        background: transparent !important;
-    }
+        .stApp {{
+            background-image: url("data:image/png;base64,{bg_image}");
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            color: white !important;
+        }}
 
-    /* Sidebar */
+        [data-testid="stAppViewContainer"] {{
+            background: transparent !important;
+        }}
 
-    [data-testid="stSidebar"]{
-        background: rgba(5,15,30,0.90) !important;
-        border-right: 1px solid rgba(0,229,255,0.20);
-    }
+        [data-testid="stHeader"] {{
+            background: transparent !important;
+        }}
 
-    /* Titles */
+        [data-testid="stToolbar"] {{
+            background: transparent !important;
+        }}
 
-    h1{
-        color:white !important;
-        font-weight:700 !important;
-    }
+        /* ===========================
+           SIDEBAR
+        =========================== */
 
-    h2,h3,h4{
-        color:#D4AF37 !important;
-    }
+        [data-testid="stSidebar"] {{
+            background: rgba(5,15,30,0.90) !important;
+            border-right: 1px solid rgba(0,229,255,0.20);
+        }}
 
-    /* Metrics */
+        /* ===========================
+           TITLES
+        =========================== */
 
-    div[data-testid="metric-container"]{
+        h1 {{
+            color: white !important;
+            font-weight: 700 !important;
+        }}
 
-        background: rgba(10,20,40,0.75);
+        h2, h3, h4 {{
+            color: #D4AF37 !important;
+        }}
 
-        border:1px solid rgba(0,229,255,0.25);
+        /* ===========================
+           METRIC CARDS
+        =========================== */
 
-        border-radius:15px;
+        div[data-testid="metric-container"] {{
+            background: rgba(10,20,40,0.75);
+            border: 1px solid rgba(0,229,255,0.25);
+            border-radius: 15px;
+            backdrop-filter: blur(15px);
+            box-shadow: 0 0 15px rgba(0,229,255,0.20);
+            padding: 10px;
+        }}
 
-        backdrop-filter: blur(15px);
+        /* ===========================
+           SELECT BOX
+        =========================== */
 
-        box-shadow:
-        0 0 15px rgba(0,229,255,0.20);
-    }
+        .stSelectbox > div > div {{
+            background: rgba(20,20,20,0.85) !important;
+            border: 1px solid rgba(255,215,0,0.15);
+            border-radius: 12px;
+            color: white !important;
+        }}
 
-    /* Select Box */
+        /* ===========================
+           TEXT INPUTS
+        =========================== */
 
-    .stSelectbox > div > div{
+        .stTextInput input,
+        .stTextArea textarea {{
+            background: rgba(10,20,40,0.80) !important;
+            color: white !important;
+            border: 1px solid rgba(0,229,255,0.20);
+            border-radius: 10px !important;
+        }}
 
-        background: rgba(20,20,20,0.85) !important;
+        /* ===========================
+           BUTTONS
+        =========================== */
 
-        border:1px solid rgba(255,215,0,0.15);
+        .stButton button {{
+            background: linear-gradient(
+                90deg,
+                #0B84FF,
+                #00C8FF
+            ) !important;
 
-        border-radius:12px;
+            color: white !important;
+            border: none !important;
+            border-radius: 14px !important;
+            font-weight: 600 !important;
+            box-shadow: 0 0 20px rgba(0,229,255,0.35);
+            transition: 0.3s;
+        }}
 
-        color:white !important;
-    }
+        .stButton button:hover {{
+            transform: translateY(-2px);
+            box-shadow: 0 0 25px rgba(0,229,255,0.55);
+        }}
 
-    /* Input */
+        /* ===========================
+           CUSTOM CARDS
+        =========================== */
 
-    .stTextInput input,
-    .stTextArea textarea{
+        .ai-card {{
+            background: rgba(10,20,40,0.75);
+            border: 1px solid rgba(0,229,255,0.25);
+            border-radius: 20px;
+            padding: 20px;
+            backdrop-filter: blur(15px);
+            color: white;
+        }}
 
-        background: rgba(10,20,40,0.8) !important;
+        /* ===========================
+           ALERTS
+        =========================== */
 
-        color:white !important;
+        .stAlert {{
+            background: rgba(10,20,40,0.85) !important;
+            border: 1px solid rgba(0,229,255,0.25) !important;
+            color: white !important;
+        }}
 
-        border:1px solid rgba(0,229,255,.2);
-    }
+        /* ===========================
+           DATAFRAME
+        =========================== */
 
-    /* Button */
+        [data-testid="stDataFrame"] {{
+            background: rgba(10,20,40,0.80);
+            border-radius: 15px;
+        }}
 
-    .stButton button{
+        /* ===========================
+           EXPANDER
+        =========================== */
 
-        background:
-        linear-gradient(
-        90deg,
-        #0B84FF,
-        #00C8FF
-        ) !important;
+        .streamlit-expanderHeader {{
+            background: rgba(10,20,40,0.75);
+            color: white !important;
+            border-radius: 10px;
+        }}
 
-        color:white !important;
+        /* ===========================
+           TABS
+        =========================== */
 
-        border:none !important;
+        .stTabs [data-baseweb="tab"] {{
+            color: white !important;
+        }}
 
-        border-radius:14px !important;
+        /* ===========================
+           SCROLLBAR
+        =========================== */
 
-        font-weight:600 !important;
+        ::-webkit-scrollbar {{
+            width: 8px;
+        }}
 
-        box-shadow:
-        0 0 20px rgba(0,229,255,0.35);
-    }
+        ::-webkit-scrollbar-track {{
+            background: rgba(10,20,40,0.3);
+        }}
 
-    .stButton button:hover{
+        ::-webkit-scrollbar-thumb {{
+            background: #00e5ff;
+            border-radius: 10px;
+        }}
 
-        transform:translateY(-2px);
-
-        box-shadow:
-        0 0 25px rgba(0,229,255,0.55);
-    }
-
-    /* Cards */
-
-    .ai-card{
-
-        background:
-        rgba(10,20,40,0.75);
-
-        border:1px solid rgba(
-        0,229,255,0.25);
-
-        border-radius:20px;
-
-        padding:20px;
-
-        backdrop-filter:blur(15px);
-
-        color:white;
-    }
-
-    /* Alerts */
-
-    .stAlert{
-
-        background:
-        rgba(10,20,40,0.85)
-        !important;
-
-        border:1px solid
-        rgba(0,229,255,.25)
-        !important;
-    }
-
-    /* Dataframe */
-
-    [data-testid="stDataFrame"]{
-
-        background:
-        rgba(10,20,40,0.80);
-
-        border-radius:15px;
-    }
-
-    </style>
-    """, unsafe_allow_html=True)
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )

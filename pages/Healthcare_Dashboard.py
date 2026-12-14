@@ -221,10 +221,10 @@ def calculate_distance(user_lat, user_lon, hospitals):
     return results
     if user_lat and user_lon:
 
-    hospitals = calculate_distance(
-        user_lat,
-        user_lon,
-        hospitals
+        hospitals = calculate_distance(
+            user_lat,
+            user_lon,
+            hospitals
     )
 # ==========================
 # FETCH DATA

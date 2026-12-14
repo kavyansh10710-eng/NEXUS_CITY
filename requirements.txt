@@ -18,3 +18,5 @@ requests
 pandas
 folium
 streamlit-folium
+streamlit-geolocation
+geopy

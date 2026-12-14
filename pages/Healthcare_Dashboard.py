@@ -4,10 +4,9 @@ import requests
 import plotly.express as px
 import folium
 from streamlit_folium import st_folium
-
 from streamlit_geolocation import streamlit_geolocation
+from geopy.distance import geodesic
 
-st.success("Geolocation Package Loaded Successfully")
 # ==========================
 # PAGE CONFIG
 # ==========================
@@ -56,6 +55,26 @@ AQICN_TOKEN = st.secrets.get("AQICN_TOKEN", "")
 st.title("🏥 Healthcare Dashboard")
 st.markdown("Live Healthcare & Environmental Monitoring")
 
+st.subheader("📍 Live Location")
+
+location = streamlit_geolocation()
+
+user_lat = None
+user_lon = None
+
+if location:
+
+    try:
+        user_lat = location["latitude"]
+        user_lon = location["longitude"]
+
+        st.success("✅ Live Location Found")
+
+        st.write(f"Latitude : {user_lat}")
+        st.write(f"Longitude : {user_lon}")
+
+    except:
+        st.warning("Location permission required")
 # ==========================
 # CITY SELECTOR
 # ==========================

@@ -5,9 +5,9 @@ import plotly.express as px
 import folium
 from streamlit_folium import st_folium
 
-# =========================
+# ==========================
 # PAGE CONFIG
-# =========================
+# ==========================
 
 st.set_page_config(
     page_title="Healthcare Dashboard",
@@ -15,9 +15,9 @@ st.set_page_config(
     layout="wide"
 )
 
-# =========================
-# CITY DATA
-# =========================
+# ==========================
+# CITY LIST
+# ==========================
 
 cities = [
     ["Ahmedabad",23.0225,72.5714],
@@ -39,73 +39,88 @@ cities = [
     ["Kolkata",22.5726,88.3639]
 ]
 
-# =========================
+# ==========================
 # API KEYS
-# =========================
+# ==========================
 
-OPENWEATHER_API_KEY = st.secrets["OPENWEATHER_API_KEY"]
-AQICN_TOKEN = st.secrets["AQICN_TOKEN"]
+OPENWEATHER_API_KEY = st.secrets.get("OPENWEATHER_API_KEY", "")
+AQICN_TOKEN = st.secrets.get("AQICN_TOKEN", "")
 
-# =========================
-# SELECT CITY
-# =========================
+# ==========================
+# TITLE
+# ==========================
 
 st.title("🏥 Healthcare Dashboard")
+st.markdown("Live Healthcare & Environmental Monitoring")
 
-city_name = st.selectbox(
+# ==========================
+# CITY SELECTOR
+# ==========================
+
+selected_city = st.selectbox(
     "Select City",
-    [x[0] for x in cities]
+    [c[0] for c in cities]
 )
 
-city = [x for x in cities if x[0] == city_name][0]
+city_data = next(c for c in cities if c[0] == selected_city)
 
-lat = city[1]
-lon = city[2]
+lat = city_data[1]
+lon = city_data[2]
 
-# =========================
-# WEATHER DATA
-# =========================
+# ==========================
+# WEATHER
+# ==========================
 
 @st.cache_data(ttl=600)
 def get_weather(lat, lon):
 
-    url = (
-        "https://api.openweathermap.org/data/2.5/weather"
-        f"?lat={lat}"
-        f"&lon={lon}"
-        f"&appid={OPENWEATHER_API_KEY}"
-        "&units=metric"
-    )
+    try:
+        url = (
+            f"https://api.openweathermap.org/data/2.5/weather"
+            f"?lat={lat}"
+            f"&lon={lon}"
+            f"&appid={OPENWEATHER_API_KEY}"
+            f"&units=metric"
+        )
 
-    r = requests.get(url, timeout=20)
+        response = requests.get(url, timeout=20)
 
-    if r.status_code == 200:
-        return r.json()
+        if response.status_code == 200:
+            return response.json()
+
+    except Exception:
+        pass
 
     return None
 
-# =========================
-# AQI DATA
-# =========================
+
+# ==========================
+# AQI
+# ==========================
 
 @st.cache_data(ttl=600)
-def get_aqi(city_name):
+def get_aqi(city):
 
-    url = (
-        f"https://api.waqi.info/feed/{city_name}/"
-        f"?token={AQICN_TOKEN}"
-    )
+    try:
+        url = (
+            f"https://api.waqi.info/feed/{city}/"
+            f"?token={AQICN_TOKEN}"
+        )
 
-    r = requests.get(url, timeout=20)
+        response = requests.get(url, timeout=20)
 
-    if r.status_code == 200:
-        return r.json()
+        if response.status_code == 200:
+            return response.json()
+
+    except Exception:
+        pass
 
     return None
 
-# =========================
-# HOSPITAL DATA
-# =========================
+
+# ==========================
+# HOSPITALS
+# ==========================
 
 @st.cache_data(ttl=1800)
 def get_hospitals(lat, lon):
@@ -120,75 +135,100 @@ def get_hospitals(lat, lon):
     out center;
     """
 
-    url = "https://overpass-api.de/api/interpreter"
+    try:
 
-    response = requests.get(
-        url,
-        params={"data": query},
-        timeout=60
-    )
+        response = requests.get(
+            "https://overpass-api.de/api/interpreter",
+            params={"data": query},
+            timeout=60
+        )
 
-    data = response.json()
+        data = response.json()
 
-    hospitals = []
+        hospitals = []
 
-    for item in data.get("elements", []):
+        for item in data.get("elements", []):
 
-        if "lat" in item:
-            h_lat = item["lat"]
-            h_lon = item["lon"]
+            if "lat" in item:
+                h_lat = item["lat"]
+                h_lon = item["lon"]
 
-        elif "center" in item:
-            h_lat = item["center"]["lat"]
-            h_lon = item["center"]["lon"]
+            elif "center" in item:
+                h_lat = item["center"]["lat"]
+                h_lon = item["center"]["lon"]
 
-        else:
-            continue
+            else:
+                continue
 
-        hospitals.append({
-            "Hospital": item.get("tags", {}).get(
-                "name",
-                "Unnamed Hospital"
-            ),
-            "Latitude": h_lat,
-            "Longitude": h_lon,
-        })
+            hospitals.append({
+                "Hospital": item.get("tags", {}).get(
+                    "name",
+                    "Unnamed Hospital"
+                ),
+                "Latitude": h_lat,
+                "Longitude": h_lon
+            })
 
-    return hospitals
+        return hospitals
 
-# =========================
+    except Exception:
+        return []
+
+# ==========================
 # FETCH DATA
-# =========================
+# ==========================
 
 weather = get_weather(lat, lon)
-aqi = get_aqi(city_name)
+aqi = get_aqi(selected_city)
 hospitals = get_hospitals(lat, lon)
 
-# =========================
-# EXTRACT VALUES
-# =========================
+# ==========================
+# DEFAULT VALUES
+# ==========================
 
-temp = weather["main"]["temp"]
-humidity = weather["main"]["humidity"]
-pressure = weather["main"]["pressure"]
+temp = "N/A"
+humidity = "N/A"
+pressure = "N/A"
 
 aqi_value = "N/A"
 pm25 = "N/A"
 pm10 = "N/A"
 
+# ==========================
+# WEATHER VALUES
+# ==========================
+
+if weather:
+
+    temp = weather.get("main", {}).get("temp", "N/A")
+    humidity = weather.get("main", {}).get("humidity", "N/A")
+    pressure = weather.get("main", {}).get("pressure", "N/A")
+
+# ==========================
+# AQI VALUES
+# ==========================
+
 try:
-    aqi_value = aqi["data"]["aqi"]
 
-    iaqi = aqi["data"]["iaqi"]
+    if aqi and aqi.get("status") == "ok":
 
-    pm25 = iaqi.get("pm25", {}).get("v", "N/A")
-    pm10 = iaqi(hospitals)
+        aqi_value = aqi["data"].get("aqi", "N/A")
 
-# =========================
-# HEALTH RISK
-# =========================
+        iaqi = aqi["data"].get("iaqi", {})
 
-if isinstance(aqi_value, int):
+        pm25 = iaqi.get("pm25", {}).get("v", "N/A")
+        pm10 = iaqi.get("pm10", {}).get("v", "N/A")
+
+except Exception:
+    pass
+
+# ==========================
+# RISK
+# ==========================
+
+risk = "Unknown"
+
+if isinstance(aqi_value, (int, float)):
 
     if aqi_value < 50:
         risk = "🟢 Low"
@@ -199,38 +239,32 @@ if isinstance(aqi_value, int):
     else:
         risk = "🔴 High"
 
-else:
-    risk = "Unknown"
+# ==========================
+# KPI
+# ==========================
 
-# =========================
-# KPI CARDS
-# =========================
+col1, col2, col3 = st.columns(3)
 
-c1,c2,c3,c4,c5,c6 = st.columns(6)
+col1.metric("🏥 Hospitals", len(hospitals))
+col2.metric("🌡 Temperature", f"{temp}")
+col3.metric("💧 Humidity", f"{humidity}")
 
-c1.metric("🏥 Hospitals", hospital_count)
-c2.metric("🌡 Temp", f"{temp}°C")
-c3.metric("💧 Humidity", f"{humidity}%")
-c4.metric("🌫 AQI", aqi_value)
-c5.metric("PM2.5", pm25)
-c6.metric("⚠ Risk", risk)
+col4, col5, col6 = st.columns(3)
 
-# =========================
+col4.metric("🌫 AQI", f"{aqi_value}")
+col5.metric("PM2.5", f"{pm25}")
+col6.metric("⚠ Risk", risk)
+
+# ==========================
 # MAP
-# =========================
+# ==========================
 
-st.subheader("🗺 Hospital Locations")
+st.subheader("🗺 Healthcare Facilities")
 
 m = folium.Map(
     location=[lat, lon],
     zoom_start=11
 )
-
-folium.Marker(
-    [lat, lon],
-    tooltip=city_name,
-    icon=folium.Icon(color="blue")
-).add_to(m)
 
 for hospital in hospitals:
 
@@ -242,15 +276,15 @@ for hospital in hospitals:
 
 st_folium(
     m,
-    width=None,
-    height=550
+    width=1200,
+    height=500
 )
 
-# =========================
-# HOSPITAL TABLE
-# =========================
+# ==========================
+# TABLE
+# ==========================
 
-st.subheader("🏨 Nearby Hospitals")
+st.subheader("🏨 Hospital Directory")
 
 if hospitals:
 
@@ -258,22 +292,23 @@ if hospitals:
 
     st.dataframe(
         df,
-        use_container_width=True
+        width="stretch"
     )
 
 else:
+
     st.warning("No hospitals found")
 
-# =========================
-# AIR QUALITY CHART
-# =========================
+# ==========================
+# AQI CHART
+# ==========================
 
 st.subheader("📈 Air Quality Analytics")
 
 chart_df = pd.DataFrame({
     "Metric":["AQI","PM2.5","PM10"],
     "Value":[
-        aqi_value if isinstance(aqi_value,int) else 0,
+        aqi_value if isinstance(aqi_value,(int,float)) else 0,
         pm25 if isinstance(pm25,(int,float)) else 0,
         pm10 if isinstance(pm10,(int,float)) else 0
     ]
@@ -287,37 +322,35 @@ fig = px.bar(
     text="Value"
 )
 
-fig.update_layout(
-    height=450
-)
+fig.update_layout(height=450)
 
 st.plotly_chart(
     fig,
-    use_container_width=True
+    width="stretch"
 )
 
-# =========================
-# HEALTH SUMMARY
-# =========================
+# ==========================
+# SUMMARY
+# ==========================
 
-st.subheader("🩺 Public Health Summary")
+st.subheader("🩺 Health Summary")
 
-st.info(
-    f"""
-City: {city_name}
+st.info(f"""
 
-Hospitals Found: {hospital_count}
+City : {selected_city}
 
-Temperature: {temp} °C
+Hospitals : {len(hospitals)}
 
-Humidity: {humidity} %
+Temperature : {temp}
 
-AQI: {aqi_value}
+Humidity : {humidity}
 
-PM2.5: {pm25}
+AQI : {aqi_value}
 
-PM10: {pm10}
+PM2.5 : {pm25}
 
-Risk Level: {risk}
-"""
-)
+PM10 : {pm10}
+
+Risk Level : {risk}
+
+""")

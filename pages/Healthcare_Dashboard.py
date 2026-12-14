@@ -148,11 +148,17 @@ def get_aqi(city):
 def get_hospitals(lat, lon):
 
     query = f"""
-    [out:json];
+    [out:json][timeout:30];
     (
-      node["amenity"="hospital"](around:15000,{lat},{lon});
-      way["amenity"="hospital"](around:15000,{lat},{lon});
-      relation["amenity"="hospital"](around:15000,{lat},{lon});
+      node["amenity"="hospital"](around:30000,{lat},{lon});
+      way["amenity"="hospital"](around:30000,{lat},{lon});
+      relation["amenity"="hospital"](around:30000,{lat},{lon});
+
+      node["amenity"="clinic"](around:30000,{lat},{lon});
+      way["amenity"="clinic"](around:30000,{lat},{lon});
+
+      node["healthcare"](around:30000,{lat},{lon});
+      way["healthcare"](around:30000,{lat},{lon});
     );
     out center;
     """
@@ -171,6 +177,8 @@ def get_hospitals(lat, lon):
 
         for item in data.get("elements", []):
 
+            # Latitude Longitude મેળવવું
+
             if "lat" in item:
                 h_lat = item["lat"]
                 h_lon = item["lon"]
@@ -182,50 +190,38 @@ def get_hospitals(lat, lon):
             else:
                 continue
 
+            tags = item.get("tags", {})
+
             hospitals.append({
-                "Hospital": item.get("tags", {}).get(
+                "Hospital": tags.get(
                     "name",
                     "Unnamed Hospital"
+                ),
+                "Type": tags.get(
+                    "amenity",
+                    tags.get("healthcare", "Healthcare")
                 ),
                 "Latitude": h_lat,
                 "Longitude": h_lon
             })
 
+        # Duplicate દૂર કરો
+
+        unique = {}
+
+        for h in hospitals:
+            unique[h["Hospital"]] = h
+
+        hospitals = list(unique.values())
+
         return hospitals
 
-    except Exception:
+    except Exception as e:
+
+        st.error(f"Hospital API Error: {e}")
         return []
-from geopy.distance import geodesic
+        st.write("Hospitals Found:", len(hospitals))
 
-def calculate_distance(user_lat, user_lon, hospitals):
-
-    results = []
-
-    for hospital in hospitals:
-
-        try:
-            distance = geodesic(
-                (user_lat, user_lon),
-                (hospital["Latitude"], hospital["Longitude"])
-            ).km
-
-            hospital["Distance"] = round(distance, 2)
-
-            results.append(hospital)
-
-        except:
-            pass
-
-    results.sort(key=lambda x: x["Distance"])
-
-    return results
-    if user_lat and user_lon:
-
-        hospitals = calculate_distance(
-            user_lat,
-            user_lon,
-            hospitals
-    )
 # ==========================
 # FETCH DATA
 # ==========================

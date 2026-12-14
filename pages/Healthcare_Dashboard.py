@@ -195,7 +195,37 @@ def get_hospitals(lat, lon):
 
     except Exception:
         return []
+from geopy.distance import geodesic
 
+def calculate_distance(user_lat, user_lon, hospitals):
+
+    results = []
+
+    for hospital in hospitals:
+
+        try:
+            distance = geodesic(
+                (user_lat, user_lon),
+                (hospital["Latitude"], hospital["Longitude"])
+            ).km
+
+            hospital["Distance"] = round(distance, 2)
+
+            results.append(hospital)
+
+        except:
+            pass
+
+    results.sort(key=lambda x: x["Distance"])
+
+    return results
+    if user_lat and user_lon:
+
+    hospitals = calculate_distance(
+        user_lat,
+        user_lon,
+        hospitals
+    )
 # ==========================
 # FETCH DATA
 # ==========================

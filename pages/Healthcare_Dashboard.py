@@ -5,8 +5,9 @@ import plotly.express as px
 import folium
 from streamlit_folium import st_folium
 
-# આ નવી line ઉમેરો
 from streamlit_geolocation import streamlit_geolocation
+
+st.success("Geolocation Package Loaded Successfully")
 # ==========================
 # PAGE CONFIG
 # ==========================

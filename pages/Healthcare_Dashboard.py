@@ -144,84 +144,56 @@ def get_aqi(city):
 # HOSPITALS
 # ==========================
 
-@st.cache_data(ttl=1800)
-def get_hospitals(lat, lon):
+@st.cache_data(ttl=600)
+def get_hospitals_tomtom(lat, lon):
 
-    query = f"""
-    [out:json][timeout:30];
-    (
-      node["amenity"="hospital"](around:30000,{lat},{lon});
-      way["amenity"="hospital"](around:30000,{lat},{lon});
-      relation["amenity"="hospital"](around:30000,{lat},{lon});
+    api_key = st.secrets["TOMTOM_API_KEY"]
 
-      node["amenity"="clinic"](around:30000,{lat},{lon});
-      way["amenity"="clinic"](around:30000,{lat},{lon});
-
-      node["healthcare"](around:30000,{lat},{lon});
-      way["healthcare"](around:30000,{lat},{lon});
-    );
-    out center;
-    """
+    url = (
+        f"https://api.tomtom.com/search/2/categorySearch/hospital.json"
+        f"?lat={lat}"
+        f"&lon={lon}"
+        f"&radius=50000"
+        f"&limit=50"
+        f"&key={api_key}"
+    )
 
     try:
+        response = requests.get(url, timeout=30)
 
-        response = requests.get(
-            "https://overpass-api.de/api/interpreter",
-            params={"data": query},
-            timeout=60
-        )
+        if response.status_code != 200:
+            st.error(f"TomTom Error: {response.status_code}")
+            return []
 
         data = response.json()
 
         hospitals = []
 
-        for item in data.get("elements", []):
-
-            # Latitude Longitude મેળવવું
-
-            if "lat" in item:
-                h_lat = item["lat"]
-                h_lon = item["lon"]
-
-            elif "center" in item:
-                h_lat = item["center"]["lat"]
-                h_lon = item["center"]["lon"]
-
-            else:
-                continue
-
-            tags = item.get("tags", {})
+        for item in data.get("results", []):
 
             hospitals.append({
-                "Hospital": tags.get(
+                "Hospital": item.get("poi", {}).get(
                     "name",
-                    "Unnamed Hospital"
+                    "Unknown Hospital"
                 ),
-                "Type": tags.get(
-                    "amenity",
-                    tags.get("healthcare", "Healthcare")
+                "Address": item.get(
+                    "address",
+                    {}
+                ).get(
+                    "freeformAddress",
+                    "N/A"
                 ),
-                "Latitude": h_lat,
-                "Longitude": h_lon
+                "Latitude": item["position"]["lat"],
+                "Longitude": item["position"]["lon"]
             })
-
-        # Duplicate દૂર કરો
-
-        unique = {}
-
-        for h in hospitals:
-            unique[h["Hospital"]] = h
-
-        hospitals = list(unique.values())
 
         return hospitals
 
     except Exception as e:
-
-        st.error(f"Hospital API Error: {e}")
+        st.error(f"TomTom Exception: {e}")
         return []
-        st.write("Hospitals Found:", len(hospitals))
-
+        hospitals = get_hospitals_tomtom(lat, lon)
+        
 # ==========================
 # FETCH DATA
 # ==========================
@@ -317,9 +289,15 @@ m = folium.Map(
 for hospital in hospitals:
 
     folium.Marker(
-        [hospital["Latitude"], hospital["Longitude"]],
+        [
+            hospital["Latitude"],
+            hospital["Longitude"]
+        ],
         popup=hospital["Hospital"],
-        icon=folium.Icon(color="red")
+        tooltip=hospital["Hospital"],
+        icon=folium.Icon(
+            color="red"
+        )
     ).add_to(m)
 
 st_folium(
@@ -327,6 +305,16 @@ st_folium(
     width=1200,
     height=500
 )
+if user_lat and user_lon:
+
+    folium.Marker(
+        [user_lat, user_lon],
+        popup="My Location",
+        tooltip="📍 My Location",
+        icon=folium.Icon(
+            color="blue"
+        )
+    ).add_to(m)
 
 # ==========================
 # TABLE

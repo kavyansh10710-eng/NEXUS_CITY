@@ -200,7 +200,7 @@ def get_hospitals_tomtom(lat, lon):
 
 weather = get_weather(lat, lon)
 aqi = get_aqi(selected_city)
-hospitals = get_hospitals(lat, lon)
+hospitals = get_hospitals_tomtom(lat, lon)
 
 # ==========================
 # DEFAULT VALUES

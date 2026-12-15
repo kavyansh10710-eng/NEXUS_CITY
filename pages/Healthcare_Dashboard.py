@@ -220,32 +220,35 @@ def get_hospitals_tomtom(lat, lon):
 weather = get_weather(lat, lon)
 aqi = get_aqi(selected_city)
 hospitals = get_hospitals_tomtom(lat, lon)
-# Calculate Distance From Live Location
+# Distance Calculation
 
 if user_lat is not None and user_lon is not None:
 
     for hospital in hospitals:
 
-        if (
-            "Latitude" in hospital and
-            "Longitude" in hospital
-        ):
+        try:
 
-            try:
-
-                distance = geodesic(
-                    (float(user_lat), float(user_lon)),
+            hospital["Distance"] = round(
+                geodesic(
+                    (user_lat, user_lon),
                     (
-                        float(hospital["Latitude"]),
-                        float(hospital["Longitude"])
+                        hospital["Latitude"],
+                        hospital["Longitude"]
                     )
-                ).km
+                ).km,
+                2
+            )
 
-                hospital["Distance"] = round(distance, 2)
+        except Exception:
+            hospital["Distance"] = None
 
-            except Exception:
-                hospital["Distance"] = None
+# Sort By Distance
 
+if len(hospitals) > 0 and "Distance" in hospitals[0]:
+
+    hospitals = sorted(
+        hospitals,
+        key=lambda x: x.get("Distance", 999999)
 # ==========================
 # DEFAULT VALUES
 # ==========================
@@ -322,10 +325,19 @@ col6.metric("⚠ Risk", risk)
 # ==========================
 # MAP
 # ==========================
-# Create Map First
 
-center_lat = user_lat if user_lat else lat
-center_lon = user_lon if user_lon else lon
+st.subheader("🗺 Healthcare Facilities")
+
+# Map Center
+
+center_lat = lat
+center_lon = lon
+
+if user_lat is not None and user_lon is not None:
+    center_lat = user_lat
+    center_lon = user_lon
+
+# Create Map
 
 m = folium.Map(
     location=[center_lat, center_lon],
@@ -333,7 +345,7 @@ m = folium.Map(
     tiles="CartoDB Positron"
 )
 
-# Add User Marker
+# User Marker
 
 if user_lat is not None and user_lon is not None:
 
@@ -341,31 +353,46 @@ if user_lat is not None and user_lon is not None:
         [user_lat, user_lon],
         popup="📍 My Location",
         tooltip="My Location",
-        icon=folium.Icon(color="blue")
+        icon=folium.Icon(
+            color="blue",
+            icon="home"
+        )
     ).add_to(m)
 
-# Add Hospital Markers
+# Hospital Markers
 
 for hospital in hospitals:
 
-    folium.Marker(
-        [
-            hospital["Latitude"],
-            hospital["Longitude"]
-        ],
-        popup=hospital["Hospital"],
-        tooltip=hospital["Hospital"],
-        icon=folium.Icon(color="red")
-    ).add_to(m)
+    try:
+
+        folium.Marker(
+            [
+                hospital["Latitude"],
+                hospital["Longitude"]
+            ],
+            popup=hospital["Hospital"],
+            tooltip=hospital["Hospital"],
+            icon=folium.Icon(
+                color="red",
+                icon="plus-sign"
+            )
+        ).add_to(m)
+
+    except Exception:
+        pass
+
+# Debug
+
+st.write("📍 User Location:", user_lat, user_lon)
+st.write("🏥 Hospitals Found:", len(hospitals))
 
 # Display Map
 
 st_folium(
     m,
     width=1200,
-    height=500
+    height=550
 )
-
 # ==========================
 # TABLE
 # ==========================

@@ -33,10 +33,9 @@ def apply_theme():
             background: transparent !important;
         }}
 
-        [data-testid="stToolbar"] {{
-            background: transparent !important;
-        }}
-
+        [data-testid="stToolbar"] {
+            display: none !important;
+        }
         /* ===========================
            SIDEBAR
         =========================== */
@@ -190,3 +189,27 @@ def apply_theme():
         """,
         unsafe_allow_html=True,
     )
+    /* Hide Streamlit Top Bar Icons */
+    [data-testid="stToolbar"] {
+         display: none !important;
+    }
+
+    [data-testid="stToolbarActions"] {
+        display: none !important;
+    }
+
+    .stAppDeployButton {
+        display: none !important;
+    }
+
+    #MainMenu {
+        visibility: hidden !important;
+    }
+
+    header[data-testid="stHeader"] {
+        display: none !important;
+    }
+
+    footer {
+        visibility: hidden !important;
+    }

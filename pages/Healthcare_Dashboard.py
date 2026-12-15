@@ -192,7 +192,7 @@ def get_hospitals_tomtom(lat, lon):
     except Exception as e:
         st.error(f"TomTom Exception: {e}")
         return []
-       if user_lat and user_lon:
+    if user_lat and user_lon:
 
     for hospital in hospitals:
 

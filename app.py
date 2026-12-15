@@ -39,6 +39,18 @@ st.markdown("""
     border-radius:15px; padding:13px 15px;
 }
 .stButton button {border-radius:11px; font-weight:600;}
+
+/* NEXUS CITY AI: hide Streamlit's top-right toolbar controls.
+   Keep the main header available so the sidebar navigation still works. */
+[data-testid="stToolbar"],
+[data-testid="stHeaderActionElements"],
+[data-testid="stStatusWidget"],
+.stDeployButton,
+#MainMenu,
+footer {
+    display: none !important;
+    visibility: hidden !important;
+}
 </style>
 """, unsafe_allow_html=True)
 

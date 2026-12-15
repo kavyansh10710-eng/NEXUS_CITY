@@ -1,7 +1,13 @@
 import streamlit as st
-from assets.theme import apply_theme
+try:
+    from assets.theme import apply_theme
+except ImportError:
+    from theme import apply_theme
 from nexus_innovation_center import CITY_COORDS, geocode_city, render_innovation_center
-from assets.chatbot import load_chatbot
+try:
+    from assets.chatbot import load_chatbot
+except ImportError:
+    from chatbot import load_chatbot
 import base64
 from PIL import Image
 
@@ -39,18 +45,6 @@ st.markdown("""
     border-radius:15px; padding:13px 15px;
 }
 .stButton button {border-radius:11px; font-weight:600;}
-
-/* NEXUS CITY AI: hide Streamlit's top-right toolbar controls.
-   Keep the main header available so the sidebar navigation still works. */
-[data-testid="stToolbar"],
-[data-testid="stHeaderActionElements"],
-[data-testid="stStatusWidget"],
-.stDeployButton,
-#MainMenu,
-footer {
-    display: none !important;
-    visibility: hidden !important;
-}
 </style>
 """, unsafe_allow_html=True)
 

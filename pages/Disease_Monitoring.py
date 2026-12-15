@@ -4,7 +4,7 @@ import streamlit as st
 import pandas as pd
 import plotly.express as px
 from assets.theme import apply_theme
-from assets.cities import CITIES
+from assets.cities import cities
 
 # -----------------------------
 # Page Config

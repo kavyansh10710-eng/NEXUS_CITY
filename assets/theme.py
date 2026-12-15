@@ -4,38 +4,7 @@ import base64
 
 def apply_theme():
 
-    # Load Background Image
-    with open("background.png", "rb") as f:
-        bg_image = base64.b64encode(f.read()).decode()
-
-    st.markdown(
-        f"""
-        <style>
-        /* ===== HIDE STREAMLIT HEADER ===== */
-
-header[data-testid="stHeader"]{
-    display:none !important;
-}
-
-[data-testid="stToolbar"]{
-    display:none !important;
-}
-
-[data-testid="stToolbarActions"]{
-    display:none !important;
-}
-
-.stAppDeployButton{
-    display:none !important;
-}
-
-#MainMenu{
-    visibility:hidden !important;
-}
-
-footer{
-    visibility:hidden !important;
-}
+   
         /* ===========================
            MAIN BACKGROUND
         =========================== */
@@ -213,27 +182,4 @@ footer{
         """,
         unsafe_allow_html=True,
     )
-    /* Hide Streamlit Top Bar Icons */
-    [data-testid="stToolbar"] {
-         display: none !important;
-    }
-
-    [data-testid="stToolbarActions"] {
-        display: none !important;
-    }
-
-    .stAppDeployButton {
-        display: none !important;
-    }
-
-    #MainMenu {
-        visibility: hidden !important;
     
-
-    header[data-testid="stHeader"] {
-        display: none !important;
-    }
-
-    footer {
-        visibility: hidden !important;
-    }

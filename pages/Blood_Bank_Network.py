@@ -1,6 +1,5 @@
 import streamlit as st
 import pandas as pd
-import plotly.express as px
 
 from assets.theme import apply_theme
 from assets.cities import cities
@@ -14,55 +13,11 @@ apply_theme()
 st.title("🩸 Blood Bank Network")
 
 st.markdown(
-    "Smart Blood Availability Monitoring & Emergency Support"
+    "Smart Blood Bank Connectivity & Emergency Blood Support"
 )
 
 # ==================================================
-# OFFICIAL INTEGRATION
-# ==================================================
-
-st.info("""
-🏥 Official Blood Availability Information
-
-NEXUS CITY provides blood bank awareness,
-emergency support tools and healthcare monitoring.
-
-For official real-time blood availability,
-please use Government of India e-RaktKosh.
-""")
-
-st.subheader("🇮🇳 Official Blood Services")
-
-c1, c2 = st.columns(2)
-
-with c1:
-    st.link_button(
-        "🩸 Check Blood Availability",
-        "https://eraktkosh.mohfw.gov.in/"
-    )
-
-with c2:
-    st.link_button(
-        "🏥 Blood Bank Directory",
-        "https://eraktkosh.mohfw.gov.in/"
-    )
-
-st.success("""
-✅ Government Approved Platform
-
-✅ Blood Availability Search
-
-✅ Blood Bank Directory
-
-✅ Donor Registration
-
-✅ Blood Donation Camps
-
-✅ Emergency Blood Search
-""")
-
-# ==================================================
-# CITY SELECT
+# CITY SELECTION
 # ==================================================
 
 city_names = [city[0] for city in cities]
@@ -73,201 +28,173 @@ selected_city = st.selectbox(
 )
 
 # ==================================================
-# SAMPLE DATA
+# OFFICIAL INFORMATION
 # ==================================================
 
-blood_data = pd.DataFrame({
-    "Blood Group": [
-        "A+",
-        "A-",
-        "B+",
-        "B-",
-        "AB+",
-        "AB-",
-        "O+",
-        "O-"
-    ],
-    "Available Units": [
-        520,
-        75,
-        470,
-        60,
-        140,
-        25,
-        630,
-        40
-    ]
-})
+st.info("""
+🏥 Blood Availability Information
+
+NEXUS CITY does not maintain blood inventories.
+
+For official real-time blood availability, blood requests,
+blood bank directories and donor services,
+please use Government of India e-RaktKosh.
+""")
 
 # ==================================================
-# METRICS
+# ERAKTKOSH SERVICES
 # ==================================================
 
-total_units = blood_data["Available Units"].sum()
+st.subheader("🇮🇳 Official e-RaktKosh Services")
 
-critical = len(
-    blood_data[
-        blood_data["Available Units"] < 80
-    ]
-)
+col1, col2 = st.columns(2)
 
-highest_group = blood_data.sort_values(
-    "Available Units",
-    ascending=False
-).iloc[0]["Blood Group"]
-
-m1, m2, m3 = st.columns(3)
-
-with m1:
-    st.metric(
-        "🩸 Total Units",
-        total_units
+with col1:
+    st.link_button(
+        "🩸 Check Blood Availability",
+        "https://eraktkosh.mohfw.gov.in/"
     )
 
-with m2:
-    st.metric(
-        "🚨 Critical Groups",
-        critical
+with col2:
+    st.link_button(
+        "🏥 Blood Bank Directory",
+        "https://eraktkosh.mohfw.gov.in/"
     )
 
-with m3:
-    st.metric(
-        "✅ Highest Availability",
-        highest_group
-    )
+st.success("""
+✅ Real-Time Blood Availability Search
+
+✅ Blood Bank Directory
+
+✅ Donor Registration
+
+✅ Blood Donation Camps
+
+✅ Emergency Blood Search
+
+✅ Government Blood Services
+""")
 
 # ==================================================
-# AVAILABILITY TABLE
+# EMERGENCY BLOOD SEARCH
 # ==================================================
 
-st.subheader(
-    f"📋 Blood Group Availability - {selected_city}"
-)
-
-st.dataframe(
-    blood_data,
-    use_container_width=True
-)
-
-# ==================================================
-# BAR CHART
-# ==================================================
-
-st.subheader("📊 Blood Inventory Distribution")
-
-fig = px.bar(
-    blood_data,
-    x="Blood Group",
-    y="Available Units",
-    color="Available Units",
-    text="Available Units"
-)
-
-st.plotly_chart(
-    fig,
-    use_container_width=True
-)
-
-# ==================================================
-# PIE CHART
-# ==================================================
-
-st.subheader("🥧 Blood Stock Share")
-
-pie = px.pie(
-    blood_data,
-    names="Blood Group",
-    values="Available Units",
-    hole=0.45
-)
-
-st.plotly_chart(
-    pie,
-    use_container_width=True
-)
-
-# ==================================================
-# BLOOD BANK LIST
-# ==================================================
-
-st.subheader("🏥 Blood Bank Network")
-
-blood_banks = pd.DataFrame({
-    "Blood Bank": [
-        "Government Blood Center",
-        "Red Cross Blood Bank",
-        "City Civil Blood Center",
-        "Community Blood Center"
-    ],
-    "Status": [
-        "Operational",
-        "Operational",
-        "Operational",
-        "Operational"
-    ]
-})
-
-st.dataframe(
-    blood_banks,
-    use_container_width=True
-)
-
-# ==================================================
-# EMERGENCY
-# ==================================================
-
-st.subheader("🚑 Emergency Blood Search")
+st.subheader("🚨 Emergency Blood Support")
 
 st.warning("""
 Need blood urgently?
 
 1. Open e-RaktKosh
-2. Search your blood group
+2. Search for your blood group
 3. Select your district
 4. Contact the nearest blood bank
+5. Verify availability before visiting
 """)
 
 st.link_button(
-    "🚨 Open e-RaktKosh",
+    "🚑 Open Official e-RaktKosh",
     "https://eraktkosh.mohfw.gov.in/"
 )
 
 # ==================================================
-# SHORTAGE ALERT
+# BLOOD DONATION
 # ==================================================
 
-st.subheader("⚠️ Blood Shortage Alert")
+st.subheader("🧑‍🤝‍🧑 Blood Donation")
 
-shortage = blood_data[
-    blood_data["Available Units"] < 80
-]
+st.markdown("""
+Regular blood donation helps hospitals maintain
+adequate blood supplies for emergencies, surgeries,
+and critical healthcare needs.
 
-if len(shortage) > 0:
-    st.error(
-        "Critical blood groups detected."
-    )
+Benefits:
 
-    st.dataframe(
-        shortage,
-        use_container_width=True
-    )
+✅ Helps save lives
+
+✅ Supports emergency response
+
+✅ Strengthens healthcare readiness
+
+✅ Encourages community participation
+""")
+
+st.link_button(
+    "❤️ Donate Blood via e-RaktKosh",
+    "https://eraktkosh.mohfw.gov.in/"
+)
 
 # ==================================================
-# RECOMMENDATIONS
+# BLOOD BANK SERVICES
 # ==================================================
 
-st.subheader("💡 Recommendations")
+st.subheader("🏥 Available Services")
+
+services = pd.DataFrame({
+    "Service": [
+        "Blood Availability Search",
+        "Blood Bank Directory",
+        "Blood Donation Camps",
+        "Donor Registration",
+        "Emergency Blood Search",
+        "Hospital Support"
+    ],
+    "Status": [
+        "Available",
+        "Available",
+        "Available",
+        "Available",
+        "Available",
+        "Available"
+    ]
+})
+
+st.dataframe(
+    services,
+    use_container_width=True
+)
+
+# ==================================================
+# SMART CITY RECOMMENDATIONS
+# ==================================================
+
+st.subheader("💡 Smart City Recommendations")
 
 st.success("""
-✅ Donate blood regularly
+✅ Increase voluntary blood donation drives
 
-✅ Promote voluntary donations
+✅ Improve public awareness programs
 
-✅ Maintain emergency reserve
+✅ Strengthen emergency blood transport
 
-✅ Encourage rare blood group donors
+✅ Expand donor registration participation
 
-✅ Increase blood donation awareness
+✅ Encourage rare blood group donations
+
+✅ Improve healthcare preparedness
+""")
+
+# ==================================================
+# FUTURE FEATURES
+# ==================================================
+
+st.subheader("🚀 Future Scope")
+
+st.markdown("""
+Future NEXUS CITY healthcare modules may include:
+
+• Live Blood Bank Location Maps
+
+• Nearest Blood Bank Finder
+
+• Emergency Blood Request Portal
+
+• Donor Registration Portal
+
+• Hospital Connectivity Dashboard
+
+• AI Blood Demand Forecasting
+
+• Healthcare Emergency Analytics
 """)
 
 # ==================================================
@@ -275,13 +202,15 @@ st.success("""
 # ==================================================
 
 st.caption("""
-Data Source:
+⚠️ Disclaimer
 
-Official Government of India e-RaktKosh Portal.
+NEXUS CITY does not provide or verify blood inventory information.
 
-Blood availability search and directory services are
-available through e-RaktKosh.
+Real-time blood availability, donor services,
+blood bank directories and emergency blood search
+are provided through the official Government of India
+e-RaktKosh platform.
 
-NEXUS CITY does not verify blood inventory information.
-Please confirm stock directly with the blood bank.
+Users should always confirm blood availability directly
+with the respective blood bank before visiting.
 """)

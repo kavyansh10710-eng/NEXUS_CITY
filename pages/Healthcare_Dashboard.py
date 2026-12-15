@@ -192,7 +192,24 @@ def get_hospitals_tomtom(lat, lon):
     except Exception as e:
         st.error(f"TomTom Exception: {e}")
         return []
-        hospitals = get_hospitals_tomtom(lat, lon)
+       if user_lat and user_lon:
+
+    for hospital in hospitals:
+
+        try:
+            distance = geodesic(
+                (user_lat, user_lon),
+                (hospital["Latitude"], hospital["Longitude"])
+            ).km
+
+            hospital["Distance"] = round(distance, 2)
+
+        except:
+            hospital["Distance"] = None
+            hospitals = sorted(
+    hospitals,
+    key=lambda x: x.get("Distance", 999999)
+)
         
 # ==========================
 # FETCH DATA
@@ -281,10 +298,19 @@ col6.metric("⚠ Risk", risk)
 
 st.subheader("🗺 Healthcare Facilities")
 
-m = folium.Map(
-    location=[lat, lon],
-    zoom_start=11
-)
+if user_lat and user_lon:
+
+    m = folium.Map(
+        location=[user_lat, user_lon],
+        zoom_start=13
+    )
+
+else:
+
+    m = folium.Map(
+        location=[lat, lon],
+        zoom_start=11
+    )
 
 for hospital in hospitals:
 
@@ -299,13 +325,23 @@ for hospital in hospitals:
             color="red"
         )
     ).add_to(m)
+if user_lat and user_lon:
+
+    folium.Marker(
+        [user_lat, user_lon],
+        popup="📍 My Location",
+        tooltip="You Are Here",
+        icon=folium.Icon(color="blue", icon="home")
+    ).add_to(m)
 
 st_folium(
     m,
     width=1200,
     height=500
 )
-
+st.write("User Lat:", user_lat)
+st.write("User Lon:", user_lon)
+st.write("Hospitals:", len(hospitals))
 # ==========================
 # TABLE
 # ==========================
@@ -324,6 +360,16 @@ if hospitals:
 else:
 
     st.warning("No hospitals found")
+df = pd.DataFrame(hospitals)
+
+st.dataframe(
+    df[[
+        "Hospital",
+        "Address",
+        "Distance"
+    ]],
+    width="stretch"
+)
 
 # ==========================
 # AQI CHART

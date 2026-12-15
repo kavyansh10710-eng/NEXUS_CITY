@@ -322,10 +322,29 @@ col6.metric("⚠ Risk", risk)
 # ==========================
 # MAP
 # ==========================
+# Create Map First
 
-st.subheader("🗺 Healthcare Facilities")
+center_lat = user_lat if user_lat else lat
+center_lon = user_lon if user_lon else lon
 
+m = folium.Map(
+    location=[center_lat, center_lon],
+    zoom_start=13,
+    tiles="CartoDB Positron"
+)
 
+# Add User Marker
+
+if user_lat is not None and user_lon is not None:
+
+    folium.Marker(
+        [user_lat, user_lon],
+        popup="📍 My Location",
+        tooltip="My Location",
+        icon=folium.Icon(color="blue")
+    ).add_to(m)
+
+# Add Hospital Markers
 
 for hospital in hospitals:
 
@@ -336,27 +355,17 @@ for hospital in hospitals:
         ],
         popup=hospital["Hospital"],
         tooltip=hospital["Hospital"],
-        icon=folium.Icon(
-            color="red"
-        )
+        icon=folium.Icon(color="red")
     ).add_to(m)
-if user_lat and user_lon:
 
-    folium.Marker(
-        [user_lat, user_lon],
-        popup="📍 My Location",
-        tooltip="You Are Here",
-        icon=folium.Icon(color="blue", icon="home")
-    ).add_to(m)
+# Display Map
 
 st_folium(
     m,
     width=1200,
     height=500
 )
-st.write("User Lat:", user_lat)
-st.write("User Lon:", user_lon)
-st.write("Hospitals:", len(hospitals))
+
 # ==========================
 # TABLE
 # ==========================

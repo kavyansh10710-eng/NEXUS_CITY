@@ -362,17 +362,18 @@ if hospitals:
 else:
 
     st.warning("No hospitals found")
+    st.write(hospitals[:3])
 df = pd.DataFrame(hospitals)
 
+columns_to_show = ["Hospital", "Address"]
+
+if "Distance" in df.columns:
+    columns_to_show.append("Distance")
+
 st.dataframe(
-    df[[
-        "Hospital",
-        "Address",
-        "Distance"
-    ]],
+    df[columns_to_show],
     width="stretch"
 )
-
 # ==========================
 # AQI CHART
 # ==========================

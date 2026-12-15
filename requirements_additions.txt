@@ -1,0 +1,5 @@
+# Add these dependencies to your existing requirements.txt
+folium
+streamlit-folium
+streamlit-geolocation
+requests

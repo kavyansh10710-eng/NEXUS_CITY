@@ -19,12 +19,13 @@ st.markdown(
 # -----------------------------
 # City Selection
 # -----------------------------
-city_names = list(CITIES.keys())
+# City Names Extract
+city_names = [city[0] for city in cities]
+
 selected_city = st.selectbox(
     "🏙️ Select City",
     city_names
 )
-
 # -----------------------------
 # Sample Disease Dataset
 # Replace with live API later

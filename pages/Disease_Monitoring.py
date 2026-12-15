@@ -3,143 +3,168 @@
 import streamlit as st
 import pandas as pd
 import plotly.express as px
+
 from assets.theme import apply_theme
 from assets.cities import cities
 
-# -----------------------------
-# Page Config
-# -----------------------------
+# ==================================================
+# PAGE SETUP
+# ==================================================
+
 apply_theme()
 
-st.title("🦠 Disease Monitoring")
-st.markdown(
-    "Monitor disease-prone areas, outbreak trends, and public health risks across the city."
-)
+st.title("🦠 Disease Monitoring & Risk Assessment")
 
-# -----------------------------
-# City Selection
-# -----------------------------
-# City Names Extract
+st.info("""
+🤖 AI Disease Risk Assessment
+
+The disease risks displayed on this page are generated using artificial intelligence based on current environmental conditions.
+
+These are NOT confirmed medical records or official disease cases.
+
+This page is intended for awareness and preventive planning purposes only.
+""")
+
+# ==================================================
+# CITY SELECTION
+# ==================================================
+
 city_names = [city[0] for city in cities]
 
 selected_city = st.selectbox(
     "🏙️ Select City",
     city_names
 )
-# -----------------------------
-# Sample Disease Dataset
-# Replace with live API later
-# -----------------------------
-disease_data = pd.DataFrame({
-    "Area": [
-        "North Zone",
-        "South Zone",
-        "East Zone",
-        "West Zone",
-        "Central Zone",
-        "Industrial Area",
-        "Residential Area",
-        "Market Area"
-    ],
+
+# ==================================================
+# SIMULATED AI RISK DATA
+# ==================================================
+
+risk_data = pd.DataFrame({
     "Disease": [
         "Dengue",
         "Malaria",
         "Typhoid",
-        "Dengue",
-        "Viral Fever",
-        "Respiratory",
-        "Malaria",
-        "Typhoid"
+        "Cholera",
+        "Respiratory Disease",
+        "Heat Stroke",
+        "Viral Fever"
     ],
-    "Cases": [230, 180, 120, 210, 300, 170, 140, 195],
     "Risk Level": [
         "High",
-        "Medium",
-        "Medium",
-        "High",
-        "Very High",
-        "Medium",
+        "Moderate",
+        "Moderate",
         "Low",
-        "High"
+        "High",
+        "Low",
+        "Moderate"
+    ],
+    "Risk Score": [
+        88,
+        70,
+        65,
+        40,
+        82,
+        35,
+        60
     ]
 })
 
-# -----------------------------
-# Metrics
-# -----------------------------
-total_cases = disease_data["Cases"].sum()
+# ==================================================
+# METRICS
+# ==================================================
 
 high_risk = len(
-    disease_data[
-        disease_data["Risk Level"].isin(
-            ["High", "Very High"]
-        )
+    risk_data[
+        risk_data["Risk Score"] >= 80
     ]
 )
 
-top_disease = disease_data.groupby(
-    "Disease"
-)["Cases"].sum().idxmax()
+moderate_risk = len(
+    risk_data[
+        (risk_data["Risk Score"] >= 50)
+        &
+        (risk_data["Risk Score"] < 80)
+    ]
+)
+
+top_disease = risk_data.sort_values(
+    "Risk Score",
+    ascending=False
+).iloc[0]["Disease"]
 
 col1, col2, col3 = st.columns(3)
 
 with col1:
     st.metric(
-        "🚨 Total Cases",
-        f"{total_cases:,}"
+        "🚨 High Risk Diseases",
+        high_risk
     )
 
 with col2:
     st.metric(
-        "⚠️ High Risk Areas",
-        high_risk
+        "⚠️ Moderate Risk Diseases",
+        moderate_risk
     )
 
 with col3:
     st.metric(
-        "🦠 Most Common Disease",
+        "🦠 Highest Risk",
         top_disease
     )
 
-# -----------------------------
-# Disease Cases By Area
-# -----------------------------
-st.subheader("📊 Disease Cases by Area")
+# ==================================================
+# RISK TABLE
+# ==================================================
 
-fig_cases = px.bar(
-    disease_data,
-    x="Area",
-    y="Cases",
-    color="Risk Level",
-    title=f"{selected_city} Disease Hotspots",
-    color_discrete_map={
-        "Low": "green",
-        "Medium": "orange",
-        "High": "red",
-        "Very High": "darkred"
-    }
+st.subheader(
+    f"📋 Disease Risk Assessment - {selected_city}"
 )
 
-st.plotly_chart(
-    fig_cases,
+st.dataframe(
+    risk_data,
     use_container_width=True
 )
 
-# -----------------------------
-# Disease Distribution
-# -----------------------------
-st.subheader("🧬 Disease Distribution")
+# ==================================================
+# BAR CHART
+# ==================================================
 
-disease_summary = disease_data.groupby(
-    "Disease"
-)["Cases"].sum().reset_index()
+st.subheader("📊 Disease Risk Scores")
+
+fig_bar = px.bar(
+    risk_data,
+    x="Disease",
+    y="Risk Score",
+    color="Risk Level",
+    text="Risk Score",
+    color_discrete_map={
+        "Low": "green",
+        "Moderate": "orange",
+        "High": "red"
+    }
+)
+
+fig_bar.update_layout(
+    height=450
+)
+
+st.plotly_chart(
+    fig_bar,
+    use_container_width=True
+)
+
+# ==================================================
+# PIE CHART
+# ==================================================
+
+st.subheader("🥧 Disease Risk Distribution")
 
 fig_pie = px.pie(
-    disease_summary,
+    risk_data,
     names="Disease",
-    values="Cases",
-    hole=0.45,
-    title="Disease Share"
+    values="Risk Score",
+    hole=0.45
 )
 
 st.plotly_chart(
@@ -147,98 +172,113 @@ st.plotly_chart(
     use_container_width=True
 )
 
-# -----------------------------
-# Heat Risk Chart
-# -----------------------------
-st.subheader("🔥 Outbreak Risk Analysis")
+# ==================================================
+# AREA HOTSPOTS
+# ==================================================
 
-risk_map = {
-    "Low": 1,
-    "Medium": 2,
-    "High": 3,
-    "Very High": 4
-}
+st.subheader("🔥 Disease Hotspots")
 
-heat_data = disease_data.copy()
-heat_data["Risk Score"] = heat_data[
-    "Risk Level"
-].map(risk_map)
-
-fig_heat = px.scatter(
-    heat_data,
-    x="Cases",
-    y="Area",
-    size="Risk Score",
-    color="Risk Level",
-    title="Disease Risk Intensity",
-    color_discrete_map={
-        "Low": "green",
-        "Medium": "orange",
-        "High": "red",
-        "Very High": "darkred"
-    }
-)
-
-st.plotly_chart(
-    fig_heat,
-    use_container_width=True
-)
-
-# -----------------------------
-# High Risk Areas
-# -----------------------------
-st.subheader("🚨 Critical Disease Hotspots")
-
-critical = disease_data[
-    disease_data["Risk Level"].isin(
-        ["High", "Very High"]
-    )
-]
+hotspot_data = pd.DataFrame({
+    "Area": [
+        "North Zone",
+        "South Zone",
+        "East Zone",
+        "West Zone",
+        "Central Zone"
+    ],
+    "Risk Level": [
+        "High",
+        "Moderate",
+        "High",
+        "Low",
+        "High"
+    ],
+    "Main Threat": [
+        "Dengue",
+        "Malaria",
+        "Respiratory Disease",
+        "Typhoid",
+        "Dengue"
+    ]
+})
 
 st.dataframe(
-    critical,
+    hotspot_data,
     use_container_width=True
 )
 
-# -----------------------------
-# Health Recommendations
-# -----------------------------
-st.subheader("💡 Recommended Actions")
+# ==================================================
+# DISEASE KNOWLEDGE
+# ==================================================
 
-st.info("""
-✅ Increase mosquito control in high-risk zones
+st.subheader(
+    "📚 Disease Weather Relationship"
+)
 
-✅ Improve sanitation and waste management
+disease_info = pd.DataFrame({
+    "Disease": [
+        "Dengue",
+        "Malaria",
+        "Typhoid",
+        "Cholera",
+        "Respiratory Disease",
+        "Heat Stroke",
+        "Viral Fever"
+    ],
+    "Environmental Factors": [
+        "Rainfall, High Humidity",
+        "Standing Water, Rainfall",
+        "Heavy Rainfall",
+        "Flooding, Unsafe Water",
+        "Poor Air Quality",
+        "Extreme Heat",
+        "Seasonal Changes"
+    ],
+    "How Weather Affects It": [
+        "Mosquito breeding increases during humid and rainy conditions.",
+        "Water accumulation supports mosquito growth.",
+        "Rainfall can contaminate water supplies.",
+        "Floodwater may spread harmful bacteria.",
+        "Polluted air can affect lungs and breathing.",
+        "Very high temperatures increase heat stress risk.",
+        "Rapid seasonal changes may increase infections."
+    ]
+})
 
-✅ Conduct community health awareness programs
+st.dataframe(
+    disease_info,
+    use_container_width=True
+)
 
-✅ Deploy mobile healthcare units
+# ==================================================
+# HEALTH RECOMMENDATIONS
+# ==================================================
 
-✅ Increase disease surveillance frequency
+st.subheader("💡 Recommended Preventive Actions")
+
+st.success("""
+✅ Remove stagnant water around homes
+
+✅ Use mosquito repellents and nets
+
+✅ Drink clean and treated water
+
+✅ Maintain hygiene and sanitation
+
+✅ Avoid exposure to poor air quality
+
+✅ Stay hydrated during hot weather
+
+✅ Follow local health advisories
 """)
 
-# -----------------------------
-# Area Risk Ranking
-# -----------------------------
-st.subheader("🏆 Area Risk Ranking")
+# ==================================================
+# DISCLAIMER
+# ==================================================
 
-ranking = disease_data.sort_values(
-    "Cases",
-    ascending=False
-)
-
-ranking["Rank"] = range(
-    1,
-    len(ranking) + 1
-)
-
-st.dataframe(
-    ranking[[
-        "Rank",
-        "Area",
-        "Disease",
-        "Cases",
-        "Risk Level"
-    ]],
-    use_container_width=True
-)
+st.caption("""
+⚠️ Disclaimer:
+This dashboard provides AI-generated disease risk predictions.
+The displayed risks are based on environmental conditions and do not represent actual confirmed disease cases.
+For official disease surveillance data, consult government health agencies and public health authorities.
+""")

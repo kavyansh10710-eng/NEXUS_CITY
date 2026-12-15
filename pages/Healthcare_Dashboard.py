@@ -249,6 +249,7 @@ if len(hospitals) > 0 and "Distance" in hospitals[0]:
     hospitals = sorted(
         hospitals,
         key=lambda x: x.get("Distance", 999999)
+    )
 # ==========================
 # DEFAULT VALUES
 # ==========================

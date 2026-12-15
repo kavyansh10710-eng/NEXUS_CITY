@@ -305,20 +305,7 @@ st_folium(
     width=1200,
     height=500
 )
-if user_lat and user_lon:
 
-    folium.Marker(
-        [user_lat, user_lon],
-        popup="My Location",
-        tooltip="📍 My Location",
-        icon=folium.Icon(color="blue")
-    ).add_to(m)
-
-st_folium(
-    m,
-    width=1200,
-    height=500
-)
 # ==========================
 # TABLE
 # ==========================

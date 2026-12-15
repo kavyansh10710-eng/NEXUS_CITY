@@ -346,14 +346,14 @@ st.subheader("📊 Situation Summary")
 
 summary_df = pd.DataFrame(
     {
-        "Metric":[
+        "Metric": [
             "Temperature",
             "Humidity",
             "AQI",
             "Vulnerability Index",
             "Preparedness"
         ],
-        "Value":[
+        "Value": [
             temp,
             humidity,
             aqi,
@@ -365,5 +365,5 @@ summary_df = pd.DataFrame(
 
 st.dataframe(
     summary_df,
-  "
+    width="stretch"
 )

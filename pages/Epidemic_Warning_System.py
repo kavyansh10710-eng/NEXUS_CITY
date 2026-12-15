@@ -2,6 +2,7 @@ import streamlit as st
 import requests
 import pandas as pd
 import plotly.graph_objects as go
+from assets.cities import cities
 
 # ==================================
 # PAGE CONFIG
@@ -19,17 +20,6 @@ st.markdown("AI Powered Public Health Preparedness Center")
 # ==================================
 # CITY DATA
 # ==================================
-
-cities = [
-    ["Ahmedabad",23.0225,72.5714],
-    ["Surat",21.1702,72.8311],
-    ["Vadodara",22.3072,73.1812],
-    ["Navsari",20.9467,72.9520],
-    ["Mumbai",19.0760,72.8777],
-    ["Delhi",28.6139,77.2090],
-    ["Bengaluru",12.9716,77.5946]
-]
-
 selected_city = st.selectbox(
     "🏙 Select City",
     [c[0] for c in cities]

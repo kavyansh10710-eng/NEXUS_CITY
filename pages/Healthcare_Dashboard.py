@@ -5,12 +5,21 @@ import plotly.express as px
 import folium
 from folium.features import DivIcon
 from streamlit_folium import st_folium
-from geopy.distance import geodesic
+import math
 
 try:
     from streamlit_geolocation import streamlit_geolocation
 except ImportError:
     streamlit_geolocation = None
+
+# Use the project's shared theme.py (assets/theme.py preferred, root theme.py fallback).
+try:
+    from assets.theme import apply_theme
+except ImportError:
+    try:
+        from theme import apply_theme
+    except ImportError:
+        apply_theme = None
 
 
 # ==========================
@@ -21,6 +30,13 @@ st.set_page_config(
     page_icon="🏥",
     layout="wide"
 )
+
+# Apply the same shared project theme.
+if apply_theme:
+    try:
+        apply_theme()
+    except Exception as theme_error:
+        st.warning(f"Shared theme could not be fully loaded: {theme_error}")
 
 # ==========================
 # CITY LIST
@@ -59,23 +75,46 @@ st.title("🏥 Healthcare Dashboard")
 st.markdown("Live Healthcare & Environmental Monitoring")
 
 st.subheader("📍 Live Location")
-location = streamlit_geolocation() if streamlit_geolocation else None
+
+location = None
+if streamlit_geolocation:
+    try:
+        location = streamlit_geolocation()
+    except Exception as location_error:
+        st.warning(f"Browser location could not be read: {location_error}")
+else:
+    st.warning("Location component is not installed. Add streamlit-geolocation to requirements.txt.")
 
 user_lat = None
 user_lon = None
+location_accuracy = None
 
-if location and location.get("latitude") is not None and location.get("longitude") is not None:
+if isinstance(location, dict):
     try:
-        user_lat = float(location["latitude"])
-        user_lon = float(location["longitude"])
-        st.success("✅ Live Location Found")
-        st.caption(f"Latitude: {user_lat:.5f} | Longitude: {user_lon:.5f}")
+        raw_lat = location.get("latitude")
+        raw_lon = location.get("longitude")
+        if raw_lat is not None and raw_lon is not None:
+            candidate_lat = float(raw_lat)
+            candidate_lon = float(raw_lon)
+            if -90 <= candidate_lat <= 90 and -180 <= candidate_lon <= 180:
+                user_lat, user_lon = candidate_lat, candidate_lon
+                raw_accuracy = location.get("accuracy")
+                if raw_accuracy is not None:
+                    location_accuracy = float(raw_accuracy)
     except (TypeError, ValueError):
-        st.warning("Location data could not be read.")
-elif streamlit_geolocation is None:
-    st.warning("Live location component is not installed. Install streamlit-geolocation to enable it.")
+        user_lat = user_lon = None
+
+if user_lat is not None and user_lon is not None:
+    st.success("Browser location received")
+    st.caption(f"GPS coordinates: {user_lat:.5f}, {user_lon:.5f}")
+    if location_accuracy is not None:
+        st.caption(f"Reported GPS accuracy: approximately ±{location_accuracy:.0f} metres")
+        if location_accuracy > 1000:
+            st.warning("Location accuracy is low. Hospital distances may be approximate; allow precise location in your browser.")
+    else:
+        st.info("Browser did not provide an accuracy estimate. Confirm the marker on the map.")
 else:
-    st.info("Allow location permission to show your position and calculate hospital distances.")
+    st.info("Live location is not available yet. Allow location access in your browser; the selected city will be used as the fallback.")
 
 # ==========================
 # CITY SELECTOR
@@ -172,26 +211,42 @@ def get_hospitals_tomtom(latitude, longitude, api_key):
 # ==========================
 weather = get_weather(lat, lon, OPENWEATHER_API_KEY)
 aqi = get_aqi(selected_city, AQICN_TOKEN)
-hospitals = get_hospitals_tomtom(lat, lon, TOMTOM_API_KEY)
+# Search hospitals around the actual browser location when available.
+# Otherwise use the selected city's coordinates as an explicit fallback.
+hospital_center_lat = user_lat if user_lat is not None else lat
+hospital_center_lon = user_lon if user_lon is not None else lon
+hospitals = get_hospitals_tomtom(
+    hospital_center_lat, hospital_center_lon, TOMTOM_API_KEY
+)
 
-# Calculate distance from the device location when permission is available.
-if user_lat is not None and user_lon is not None:
-    for hospital in hospitals:
-        try:
-            hospital["Distance"] = round(
-                geodesic(
-                    (user_lat, user_lon),
-                    (hospital["Latitude"], hospital["Longitude"]),
-                ).km,
-                2,
-            )
-        except (ValueError, TypeError):
-            hospital["Distance"] = None
-
-    hospitals.sort(
-        key=lambda item: item.get("Distance")
-        if item.get("Distance") is not None else float("inf")
+# Great-circle distance (Haversine), without requiring geopy.
+def distance_km(lat1, lon1, lat2, lon2):
+    earth_radius_km = 6371.0088
+    phi1, phi2 = math.radians(float(lat1)), math.radians(float(lat2))
+    delta_phi = math.radians(float(lat2) - float(lat1))
+    delta_lambda = math.radians(float(lon2) - float(lon1))
+    a = (
+        math.sin(delta_phi / 2) ** 2
+        + math.cos(phi1) * math.cos(phi2) * math.sin(delta_lambda / 2) ** 2
     )
+    return 2 * earth_radius_km * math.asin(min(1.0, math.sqrt(a)))
+
+for hospital in hospitals:
+    try:
+        hospital["Distance"] = round(
+            distance_km(
+                hospital_center_lat, hospital_center_lon,
+                hospital["Latitude"], hospital["Longitude"]
+            ),
+            2,
+        )
+    except (ValueError, TypeError, KeyError):
+        hospital["Distance"] = None
+
+hospitals.sort(
+    key=lambda item: item.get("Distance")
+    if item.get("Distance") is not None else float("inf")
+)
 
 # ==========================
 # DEFAULT VALUES
@@ -248,8 +303,8 @@ col6.metric("⚠ Risk", risk)
 # ==========================
 st.subheader("🗺 Healthcare Facilities")
 
-center_lat = user_lat if user_lat is not None else lat
-center_lon = user_lon if user_lon is not None else lon
+center_lat = hospital_center_lat
+center_lon = hospital_center_lon
 zoom_level = 13 if user_lat is not None else 11
 
 m = folium.Map(
@@ -374,8 +429,10 @@ st_folium(
 )
 
 st.caption(
-    "Map legend: Blue = selected city | Cyan = your current location | "
-    "Pink = hospitals. Select a marker to view its details."
+    "Map legend: Blue = selected city | Cyan = browser location | "
+    "Pink = hospitals. Select a marker to view its details. "
+    "Hospital search and distances use browser coordinates when available; "
+    "otherwise they use the selected city."
 )
 
 # ==========================
@@ -426,7 +483,7 @@ st.plotly_chart(fig, use_container_width=True)
 st.subheader("🩺 Health Summary")
 
 st.info(f"""
-**City:** {selected_city}
+**Selected City (weather/AQI):** {selected_city}\n\n**Hospital search location:** {"Browser GPS" if user_lat is not None else "Selected city fallback"}
 
 **Hospitals:** {len(hospitals)}
 

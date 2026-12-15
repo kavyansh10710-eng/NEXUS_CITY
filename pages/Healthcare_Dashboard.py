@@ -220,6 +220,31 @@ def get_hospitals_tomtom(lat, lon):
 weather = get_weather(lat, lon)
 aqi = get_aqi(selected_city)
 hospitals = get_hospitals_tomtom(lat, lon)
+# Calculate Distance From Live Location
+
+if user_lat is not None and user_lon is not None:
+
+    for hospital in hospitals:
+
+        if (
+            "Latitude" in hospital and
+            "Longitude" in hospital
+        ):
+
+            try:
+
+                distance = geodesic(
+                    (float(user_lat), float(user_lon)),
+                    (
+                        float(hospital["Latitude"]),
+                        float(hospital["Longitude"])
+                    )
+                ).km
+
+                hospital["Distance"] = round(distance, 2)
+
+            except Exception:
+                hospital["Distance"] = None
 
 # ==========================
 # DEFAULT VALUES
@@ -300,19 +325,7 @@ col6.metric("⚠ Risk", risk)
 
 st.subheader("🗺 Healthcare Facilities")
 
-if user_lat and user_lon:
 
-    m = folium.Map(
-        location=[user_lat, user_lon],
-        zoom_start=13
-    )
-
-else:
-
-    m = folium.Map(
-        location=[lat, lon],
-        zoom_start=11
-    )
 
 for hospital in hospitals:
 
@@ -354,26 +367,16 @@ if hospitals:
 
     df = pd.DataFrame(hospitals)
 
+    if "Distance" in df.columns:
+        df = df.sort_values("Distance")
+
     st.dataframe(
         df,
         width="stretch"
     )
 
 else:
-
     st.warning("No hospitals found")
-    st.write(hospitals[:3])
-df = pd.DataFrame(hospitals)
-
-columns_to_show = ["Hospital", "Address"]
-
-if "Distance" in df.columns:
-    columns_to_show.append("Distance")
-
-st.dataframe(
-    df[columns_to_show],
-    width="stretch"
-)
 # ==========================
 # AQI CHART
 # ==========================

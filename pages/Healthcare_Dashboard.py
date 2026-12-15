@@ -194,22 +194,24 @@ def get_hospitals_tomtom(lat, lon):
         return []
     if user_lat and user_lon:
 
-    for hospital in hospitals:
+        for hospital in hospitals:
 
-        try:
-            distance = geodesic(
-                (user_lat, user_lon),
-                (hospital["Latitude"], hospital["Longitude"])
-            ).km
+            try:
+                distance = geodesic(
+                    (user_lat, user_lon),
+                    (
+                        hospital["Latitude"], 
+                        hospital["Longitude"])
+                ).km
 
-            hospital["Distance"] = round(distance, 2)
+                hospital["Distance"] = round(distance, 2)
 
-        except:
-            hospital["Distance"] = None
-            hospitals = sorted(
-    hospitals,
-    key=lambda x: x.get("Distance", 999999)
-)
+           except:
+                hospital["Distance"] = None
+                hospitals = sorted(
+        hospitals,
+       key=lambda x: x.get("Distance", 999999)
+    )
         
 # ==========================
 # FETCH DATA

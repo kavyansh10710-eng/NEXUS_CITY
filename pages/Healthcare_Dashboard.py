@@ -206,7 +206,7 @@ def get_hospitals_tomtom(lat, lon):
 
                 hospital["Distance"] = round(distance, 2)
 
-           except:
+            except:
                 hospital["Distance"] = None
                 hospitals = sorted(
         hospitals,

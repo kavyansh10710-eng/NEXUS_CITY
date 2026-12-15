@@ -4,41 +4,44 @@ import base64
 
 def apply_theme():
 
-    # Load Background Image
-    with open("background.png", "rb") as f:
+    with open("assets/background.png", "rb") as f:
         bg_image = base64.b64encode(f.read()).decode()
 
     st.markdown(
         f"""
         <style>
-        /* ===== HIDE STREAMLIT HEADER ===== */
 
-header[data-testid="stHeader"]{
-    display:none !important;
-}
+        /* =========================
+           HIDE STREAMLIT UI
+        ========================= */
 
-[data-testid="stToolbar"]{
-    display:none !important;
-}
+        header[data-testid="stHeader"] {{
+            display: none !important;
+        }}
 
-[data-testid="stToolbarActions"]{
-    display:none !important;
-}
+        [data-testid="stToolbar"] {{
+            display: none !important;
+        }}
 
-.stAppDeployButton{
-    display:none !important;
-}
+        [data-testid="stToolbarActions"] {{
+            display: none !important;
+        }}
 
-#MainMenu{
-    visibility:hidden !important;
-}
+        .stAppDeployButton {{
+            display: none !important;
+        }}
 
-footer{
-    visibility:hidden !important;
-}
-        /* ===========================
+        #MainMenu {{
+            visibility: hidden !important;
+        }}
+
+        footer {{
+            visibility: hidden !important;
+        }}
+
+        /* =========================
            MAIN BACKGROUND
-        =========================== */
+        ========================= */
 
         .stApp {{
             background-image: url("data:image/png;base64,{bg_image}");
@@ -53,25 +56,19 @@ footer{
             background: transparent !important;
         }}
 
-        [data-testid="stHeader"] {{
-            background: transparent !important;
-        }}
-
-        [data-testid="stToolbar"] {
-            display: none !important;
-        }
-        /* ===========================
+        /* =========================
            SIDEBAR
-        =========================== */
+        ========================= */
 
         [data-testid="stSidebar"] {{
             background: rgba(5,15,30,0.90) !important;
             border-right: 1px solid rgba(0,229,255,0.20);
+            backdrop-filter: blur(15px);
         }}
 
-        /* ===========================
+        /* =========================
            TITLES
-        =========================== */
+        ========================= */
 
         h1 {{
             color: white !important;
@@ -82,9 +79,13 @@ footer{
             color: #D4AF37 !important;
         }}
 
-        /* ===========================
+        p, span, label {{
+            color: #E5F0FF !important;
+        }}
+
+        /* =========================
            METRIC CARDS
-        =========================== */
+        ========================= */
 
         div[data-testid="metric-container"] {{
             background: rgba(10,20,40,0.75);
@@ -95,32 +96,28 @@ footer{
             padding: 10px;
         }}
 
-        /* ===========================
-           SELECT BOX
-        =========================== */
-
-        .stSelectbox > div > div {{
-            background: rgba(20,20,20,0.85) !important;
-            border: 1px solid rgba(255,215,0,0.15);
-            border-radius: 12px;
-            color: white !important;
-        }}
-
-        /* ===========================
-           TEXT INPUTS
-        =========================== */
+        /* =========================
+           INPUTS
+        ========================= */
 
         .stTextInput input,
-        .stTextArea textarea {{
+        .stTextArea textarea,
+        .stNumberInput input {{
             background: rgba(10,20,40,0.80) !important;
             color: white !important;
-            border: 1px solid rgba(0,229,255,0.20);
+            border: 1px solid rgba(0,229,255,0.20) !important;
             border-radius: 10px !important;
         }}
 
-        /* ===========================
+        .stSelectbox > div > div {{
+            background: rgba(10,20,40,0.80) !important;
+            color: white !important;
+            border-radius: 10px;
+        }}
+
+        /* =========================
            BUTTONS
-        =========================== */
+        ========================= */
 
         .stButton button {{
             background: linear-gradient(
@@ -134,17 +131,15 @@ footer{
             border-radius: 14px !important;
             font-weight: 600 !important;
             box-shadow: 0 0 20px rgba(0,229,255,0.35);
-            transition: 0.3s;
         }}
 
         .stButton button:hover {{
-            transform: translateY(-2px);
             box-shadow: 0 0 25px rgba(0,229,255,0.55);
         }}
 
-        /* ===========================
-           CUSTOM CARDS
-        =========================== */
+        /* =========================
+           CARDS
+        ========================= */
 
         .ai-card {{
             background: rgba(10,20,40,0.75);
@@ -155,9 +150,9 @@ footer{
             color: white;
         }}
 
-        /* ===========================
+        /* =========================
            ALERTS
-        =========================== */
+        ========================= */
 
         .stAlert {{
             background: rgba(10,20,40,0.85) !important;
@@ -165,36 +160,26 @@ footer{
             color: white !important;
         }}
 
-        /* ===========================
+        /* =========================
            DATAFRAME
-        =========================== */
+        ========================= */
 
         [data-testid="stDataFrame"] {{
             background: rgba(10,20,40,0.80);
             border-radius: 15px;
         }}
 
-        /* ===========================
-           EXPANDER
-        =========================== */
-
-        .streamlit-expanderHeader {{
-            background: rgba(10,20,40,0.75);
-            color: white !important;
-            border-radius: 10px;
-        }}
-
-        /* ===========================
+        /* =========================
            TABS
-        =========================== */
+        ========================= */
 
         .stTabs [data-baseweb="tab"] {{
             color: white !important;
         }}
 
-        /* ===========================
+        /* =========================
            SCROLLBAR
-        =========================== */
+        ========================= */
 
         ::-webkit-scrollbar {{
             width: 8px;
@@ -211,29 +196,5 @@ footer{
 
         </style>
         """,
-        unsafe_allow_html=True,
+        unsafe_allow_html=True
     )
-    /* Hide Streamlit Top Bar Icons */
-    [data-testid="stToolbar"] {
-         display: none !important;
-    }
-
-    [data-testid="stToolbarActions"] {
-        display: none !important;
-    }
-
-    .stAppDeployButton {
-        display: none !important;
-    }
-
-    #MainMenu {
-        visibility: hidden !important;
-    
-
-    header[data-testid="stHeader"] {
-        display: none !important;
-    }
-
-    footer {
-        visibility: hidden !important;
-    }

@@ -204,7 +204,7 @@ def apply_theme():
 
     #MainMenu {
         visibility: hidden !important;
-    }
+    
 
     header[data-testid="stHeader"] {
         display: none !important;

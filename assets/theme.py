@@ -2,12 +2,25 @@ import streamlit as st
 import base64
 
 
+
+
 def apply_theme():
 
-   
+
+    # Load Background Image
+    with open("background.png", "rb") as f:
+        bg_image = base64.b64encode(f.read()).decode()
+
+
+    st.markdown(
+        f"""
+        <style>
+
+
         /* ===========================
            MAIN BACKGROUND
         =========================== */
+
 
         .stApp {{
             background-image: url("data:image/png;base64,{bg_image}");
@@ -18,42 +31,53 @@ def apply_theme():
             color: white !important;
         }}
 
+
         [data-testid="stAppViewContainer"] {{
             background: transparent !important;
         }}
+
 
         [data-testid="stHeader"] {{
             background: transparent !important;
         }}
 
-        [data-testid="stToolbar"] {
-            display: none !important;
-        }
+
+        [data-testid="stToolbar"] {{
+            background: transparent !important;
+        }}
+
+
         /* ===========================
            SIDEBAR
         =========================== */
+
 
         [data-testid="stSidebar"] {{
             background: rgba(5,15,30,0.90) !important;
             border-right: 1px solid rgba(0,229,255,0.20);
         }}
 
+
         /* ===========================
            TITLES
         =========================== */
+
 
         h1 {{
             color: white !important;
             font-weight: 700 !important;
         }}
 
+
         h2, h3, h4 {{
             color: #D4AF37 !important;
         }}
 
+
         /* ===========================
            METRIC CARDS
         =========================== */
+
 
         div[data-testid="metric-container"] {{
             background: rgba(10,20,40,0.75);
@@ -64,9 +88,11 @@ def apply_theme():
             padding: 10px;
         }}
 
+
         /* ===========================
            SELECT BOX
         =========================== */
+
 
         .stSelectbox > div > div {{
             background: rgba(20,20,20,0.85) !important;
@@ -75,9 +101,11 @@ def apply_theme():
             color: white !important;
         }}
 
+
         /* ===========================
            TEXT INPUTS
         =========================== */
+
 
         .stTextInput input,
         .stTextArea textarea {{
@@ -87,9 +115,11 @@ def apply_theme():
             border-radius: 10px !important;
         }}
 
+
         /* ===========================
            BUTTONS
         =========================== */
+
 
         .stButton button {{
             background: linear-gradient(
@@ -97,6 +127,7 @@ def apply_theme():
                 #0B84FF,
                 #00C8FF
             ) !important;
+
 
             color: white !important;
             border: none !important;
@@ -106,14 +137,17 @@ def apply_theme():
             transition: 0.3s;
         }}
 
+
         .stButton button:hover {{
             transform: translateY(-2px);
             box-shadow: 0 0 25px rgba(0,229,255,0.55);
         }}
 
+
         /* ===========================
            CUSTOM CARDS
         =========================== */
+
 
         .ai-card {{
             background: rgba(10,20,40,0.75);
@@ -124,9 +158,11 @@ def apply_theme():
             color: white;
         }}
 
+
         /* ===========================
            ALERTS
         =========================== */
+
 
         .stAlert {{
             background: rgba(10,20,40,0.85) !important;
@@ -134,18 +170,22 @@ def apply_theme():
             color: white !important;
         }}
 
+
         /* ===========================
            DATAFRAME
         =========================== */
+
 
         [data-testid="stDataFrame"] {{
             background: rgba(10,20,40,0.80);
             border-radius: 15px;
         }}
 
+
         /* ===========================
            EXPANDER
         =========================== */
+
 
         .streamlit-expanderHeader {{
             background: rgba(10,20,40,0.75);
@@ -153,33 +193,39 @@ def apply_theme():
             border-radius: 10px;
         }}
 
+
         /* ===========================
            TABS
         =========================== */
+
 
         .stTabs [data-baseweb="tab"] {{
             color: white !important;
         }}
 
+
         /* ===========================
            SCROLLBAR
         =========================== */
+
 
         ::-webkit-scrollbar {{
             width: 8px;
         }}
 
+
         ::-webkit-scrollbar-track {{
             background: rgba(10,20,40,0.3);
         }}
+
 
         ::-webkit-scrollbar-thumb {{
             background: #00e5ff;
             border-radius: 10px;
         }}
 
+
         </style>
         """,
         unsafe_allow_html=True,
     )
-    

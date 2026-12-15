@@ -1,39 +1,35 @@
 import streamlit as st
 import base64
-from pathlib import Path
 
 
 def apply_theme():
 
-    # Load the shared background image when it exists. If it is absent,
-    # keep the theme active with a matching premium dark gradient.
-    here = Path(__file__).resolve().parent
-    candidates = [
-        Path.cwd() / "background.png",
-        here / "background.png",
-        here.parent / "background.png",
-    ]
-    background_path = next((item for item in candidates if item.is_file()), None)
-
-    if background_path:
-        bg_image = base64.b64encode(background_path.read_bytes()).decode("utf-8")
-        background_value = f'url("data:image/png;base64,{bg_image}")'
-    else:
-        background_value = (
-            "radial-gradient(circle at 15% 10%, rgba(0,132,255,0.20), transparent 35%), "
-            "linear-gradient(135deg, #061326 0%, #071B35 55%, #081426 100%)"
-        )
+    # Load Background Image
+    with open("background.png", "rb") as f:
+        bg_image = base64.b64encode(f.read()).decode()
 
     st.markdown(
         f"""
         <style>
+        /* Hide Streamlit toolbar, menu, deploy/status controls where supported. */
+        [data-testid="stToolbar"],
+        [data-testid="stDecoration"],
+        [data-testid="stStatusWidget"],
+        [data-testid="stDeployButton"],
+        #MainMenu,
+        header[data-testid="stHeader"],
+        footer {{
+            display: none !important;
+            visibility: hidden !important;
+            height: 0 !important;
+        }}
 
         /* ===========================
            MAIN BACKGROUND
         =========================== */
 
         .stApp {{
-            background-image: {background_value};
+            background-image: url("data:image/png;base64,{bg_image}");
             background-size: cover;
             background-position: center;
             background-repeat: no-repeat;

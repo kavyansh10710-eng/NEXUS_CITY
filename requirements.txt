@@ -20,3 +20,10 @@ folium
 streamlit-folium
 streamlit-geolocation
 geopy
+streamlit
+streamlit-folium
+streamlit-geolocation
+folium
+requests
+pandas
+geopy

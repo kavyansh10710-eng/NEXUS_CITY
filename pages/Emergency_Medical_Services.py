@@ -159,7 +159,7 @@ hospitals = get_hospitals(
 # DISTANCE
 # ==================================
 
-if user_lat and user_lon:
+if user_lat is not None and user_lon is not None:
 
     for hospital in hospitals:
 
@@ -357,7 +357,8 @@ else:
 st.subheader("📊 Emergency Coverage Summary")
 
 summary = pd.DataFrame(
-    "Metric": [
+    {
+        "Metric": [
             "Hospitals Found",
             "Nearest Distance"
         ],

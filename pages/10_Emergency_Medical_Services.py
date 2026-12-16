@@ -14,9 +14,14 @@ from assets.chatbot import load_chatbot
 # PAGE CONFIG
 # ==================================
 
+import streamlit as st
+from PIL import Image
+
+favicon = Image.open("assets/favicon.png")
+
 st.set_page_config(
-    page_title="Emergency Medical Services",
-    page_icon="🚑",
+    page_title="Emergency_Medical_Services",
+    page_icon=favicon,
     layout="wide"
 )
 

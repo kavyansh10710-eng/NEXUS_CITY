@@ -361,3 +361,5 @@ st.dataframe(
     summary_df,
     width="stretch"
 )
+
+load_chatbot()

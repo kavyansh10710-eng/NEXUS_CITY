@@ -17,6 +17,8 @@ st.set_page_config(
 st.title("🚨 Epidemic Warning System")
 st.markdown("AI Powered Public Health Preparedness Center")
 
+apply_theme()
+
 # ==================================
 # CITY DATA
 # ==================================

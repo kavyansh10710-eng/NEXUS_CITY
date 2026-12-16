@@ -4,6 +4,7 @@ import requests
 import plotly.express as px
 import folium
 from folium.features import DivIcon
+from assets.chatbot import load_chatbot
 from streamlit_folium import st_folium
 import math
 

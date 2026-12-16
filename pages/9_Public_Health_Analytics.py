@@ -19,6 +19,8 @@ st.set_page_config(
     layout="wide"
 )
 
+st.title("Public Health Analytics")
+
 # ---------------------------------
 # API KEY
 # ---------------------------------

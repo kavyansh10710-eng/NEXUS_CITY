@@ -25,6 +25,8 @@ st.markdown(
     "Find the nearest hospitals and emergency medical facilities."
 )
 
+apply_theme()
+
 # ==================================
 # LOCATION
 # ==================================

@@ -10,9 +10,14 @@ from assets.chatbot import load_chatbot
 # PAGE CONFIG
 # ==================================
 
+import streamlit as st
+from PIL import Image
+
+favicon = Image.open("assets/favicon.png")
+
 st.set_page_config(
     page_title="Epidemic Warning System",
-    page_icon="🚨",
+    page_icon=favicon,
     layout="wide"
 )
 

@@ -8,7 +8,16 @@ from assets.cities import cities
 
 apply_theme()
 
-st.title("📊 Public Health Analytics")
+import streamlit as st
+from PIL import Image
+
+favicon = Image.open("assets/favicon.png")
+
+st.set_page_config(
+    page_title="Public Health Analytics",
+    page_icon=favicon,
+    layout="wide"
+)
 
 # ---------------------------------
 # API KEY

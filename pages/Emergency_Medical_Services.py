@@ -6,7 +6,7 @@ import folium
 from streamlit_folium import st_folium
 from streamlit_geolocation import streamlit_geolocation
 from geopy.distance import geodesic
-
+from assets.theme import apply_theme
 from assets.cities import cities
 
 

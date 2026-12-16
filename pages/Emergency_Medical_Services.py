@@ -8,7 +8,7 @@ from streamlit_geolocation import streamlit_geolocation
 from geopy.distance import geodesic
 from assets.theme import apply_theme
 from assets.cities import cities
-
+from assets.chatbot import load_chatbot
 
 # ==================================
 # PAGE CONFIG

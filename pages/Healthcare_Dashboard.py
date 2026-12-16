@@ -515,3 +515,5 @@ if missing_keys:
         "Some live data may be unavailable. Add these keys in Streamlit Secrets: "
         + ", ".join(missing_keys)
     )
+
+load_chatbot()

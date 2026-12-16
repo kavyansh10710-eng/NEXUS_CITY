@@ -26,9 +26,14 @@ except ImportError:
 # ==========================
 # PAGE CONFIG
 # ==========================
+import streamlit as st
+from PIL import Image
+
+favicon = Image.open("assets/favicon.png")
+
 st.set_page_config(
     page_title="Healthcare Dashboard",
-    page_icon="",
+    page_icon=favicon,
     layout="wide"
 )
 

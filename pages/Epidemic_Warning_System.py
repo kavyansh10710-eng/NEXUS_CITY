@@ -4,6 +4,7 @@ import pandas as pd
 import plotly.graph_objects as go
 from assets.cities import cities
 from assets.theme import apply_theme
+from assets.chatbot import load_chatbot
 
 # ==================================
 # PAGE CONFIG

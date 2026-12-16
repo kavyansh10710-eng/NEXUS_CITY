@@ -220,3 +220,5 @@ predictions based on live weather and air quality data.
 
 These are not official medical records or confirmed cases.
 """)
+
+load_chatbot()

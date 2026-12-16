@@ -8,6 +8,17 @@ from assets.theme import apply_theme
 from assets.cities import cities
 from assets.chatbot import load_chatbot
 
+import streamlit as st
+from PIL import Image
+
+favicon = Image.open("assets/favicon.png")
+
+st.set_page_config(
+    page_title="Disease Monitoring",
+    page_icon=favicon,
+    layout="wide"
+)
+
 # ==================================================
 # PAGE SETUP
 # ==================================================

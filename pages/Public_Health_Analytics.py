@@ -2,7 +2,7 @@ import streamlit as st
 import requests
 import pandas as pd
 import plotly.express as px
-
+from assets.chatbot import load_chatbot
 from assets.theme import apply_theme
 from assets.cities import cities
 

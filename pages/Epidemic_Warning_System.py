@@ -3,6 +3,7 @@ import requests
 import pandas as pd
 import plotly.graph_objects as go
 from assets.cities import cities
+from assets.theme import apply_theme
 
 # ==================================
 # PAGE CONFIG

@@ -28,7 +28,7 @@ except ImportError:
 # ==========================
 st.set_page_config(
     page_title="Healthcare Dashboard",
-    page_icon="🏥",
+    page_icon="",
     layout="wide"
 )
 

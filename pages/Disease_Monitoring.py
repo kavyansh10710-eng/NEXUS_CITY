@@ -283,3 +283,5 @@ This dashboard provides AI-generated disease risk predictions.
 The displayed risks are based on environmental conditions and do not represent actual confirmed disease cases.
 For official disease surveillance data, consult government health agencies and public health authorities.
 """)
+
+load_chatbot()
